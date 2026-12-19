@@ -3,7 +3,7 @@
 Did the Solana swap fail, or did the app stop waiting? Replay two simulated
 swaps in TypeScript to see what the app could know at each step.
 
-[Try the interactive demo](https://firebell.vercel.app/#demo)
+[Try the interactive demo](https://firebell.dev/#demo)
 
 ## Run locally
 
