@@ -4,7 +4,7 @@ type InstructionError = { InstructionError: readonly [number, { Custom: number }
 // Each list describes one attempt with one recent blockhash, in observation order.
 // The caller associates the status lookups with that attempt's signature.
 export type Observation =
-  | { kind: "simulateTransaction"; err: InstructionError | null }
+  | { kind: "simulateTransaction"; err: InstructionError | "other" | null }
   | { kind: "sendSkipped" }
   | { kind: "getLatestBlockhash"; lastValidBlockHeight: number }
   | { kind: "sendTransaction"; signatureReturned: true }
@@ -35,85 +35,138 @@ export type Diagnosis = {
   detail: string;
 };
 
-function unknown(detail: string): Diagnosis {
-  return { code: "unknown", title: "Outcome unknown", detail };
+export type Finding = {
+  diagnosis: Diagnosis;
+  /** Zero-based positions in the ordered observations that explain this conclusion. */
+  evidence: number[];
+  nextCheck: string | null;
+};
+
+function unresolved(detail: string, evidence: number[], nextCheck: string): Finding {
+  return { diagnosis: { code: "unknown", title: "Outcome unknown", detail }, evidence, nextCheck };
 }
 
-export function diagnose(events: readonly Observation[]): Diagnosis {
-  let simulation = "";
-  let skipped: string | undefined;
-  let submitted = false;
-  let timedOut = false;
-  let limit: number | undefined;
-  let closure: string | undefined;
-  let historyMiss = false;
-  let execution: "success" | "error" | undefined;
+function conflict(detail: string, ...evidence: number[]): Finding {
+  return unresolved(detail, evidence, "Check the attempt ID and separate retries before replaying.");
+}
 
-  for (const event of events) {
+export function investigate(events: readonly Observation[]): Finding {
+  let simulation: { index: number; detail: string; custom: boolean } | undefined;
+  let skipped: { index: number; error: typeof simulation } | undefined;
+  let submitted: number | undefined;
+  let timeout: number | undefined;
+  let bound: { index: number; height: number } | undefined;
+  let closure: { index: number; height: number } | undefined;
+  let historyMiss: number | undefined;
+  let execution: { index: number; success: boolean } | undefined;
+
+  for (const [index, event] of events.entries()) {
     switch (event.kind) {
       case "simulateTransaction": {
-        const error = event.err?.InstructionError;
-        simulation = error ? `Instruction ${error[0]} returned Custom ${error[1].Custom}.` : "";
+        if (event.err === null) simulation = undefined;
+        else if (event.err === "other") {
+          simulation = { index, detail: "Simulation reported an error.", custom: false };
+        } else {
+          const [instruction, reason] = event.err.InstructionError;
+          simulation = { index, detail: `Instruction ${instruction} returned Custom ${reason.Custom}.`, custom: true };
+        }
         break;
       }
       case "sendSkipped":
-        skipped = simulation;
+        skipped ??= { index, error: simulation };
         break;
       case "getLatestBlockhash":
-        if (!submitted) limit = event.lastValidBlockHeight;
+        if (bound && bound.height !== event.lastValidBlockHeight) {
+          return conflict("The blockhash limits conflict. Check the attempt ID.", bound.index, index);
+        }
+        if (submitted === undefined) bound ??= { index, height: event.lastValidBlockHeight };
         break;
       case "sendTransaction":
-        submitted = true;
+        submitted ??= index;
         break;
       case "getBlockHeight":
-        if (submitted && event.commitment === "finalized" && limit !== undefined && event.blockHeight > limit) {
-          closure ??= `Finalized block height ${event.blockHeight} exceeded ${limit}.`;
+        if (submitted !== undefined && event.commitment === "finalized" && bound && event.blockHeight > bound.height) {
+          closure ??= { index, height: event.blockHeight };
         }
         break;
       case "getSignatureStatuses": {
         const status = event.status;
         if (status?.confirmationStatus === "confirmed" || status?.confirmationStatus === "finalized") {
-          const observed = status.err === null ? "success" : "error";
-          if (execution && execution !== observed) {
-            return unknown("The execution records conflict. Check the attempt ID.");
+          const success = status.err === null;
+          if (execution && execution.success !== success) {
+            return conflict("The execution records conflict. Check the attempt ID.", execution.index, index);
           }
-          execution = observed;
+          execution ??= { index, success };
         }
-        if (closure && event.searchTransactionHistory && status === null) historyMiss = true;
+        if (closure && event.searchTransactionHistory && status === null) historyMiss ??= index;
         break;
       }
       case "timeout":
-        timedOut = true;
+        timeout ??= index;
         break;
     }
   }
 
-  if (skipped !== undefined && (submitted || execution)) {
-    return unknown("The send records conflict. Check the attempt ID.");
+  const sentOrExecuted = submitted ?? execution?.index;
+  if (skipped && sentOrExecuted !== undefined) {
+    return conflict("The send records conflict. Check the attempt ID.", skipped.index, sentOrExecuted);
   }
   if (execution) {
-    return execution === "success"
-      ? { code: "confirmed", title: "Confirmed", detail: "The chain reported successful execution." }
-      : { code: "executed_with_error", title: "Executed with error", detail: "The chain reported an execution error." };
-  }
-  if (skipped !== undefined) {
     return {
-      code: "send_skipped",
-      title: skipped ? "Send skipped after simulation error" : "Send skipped",
-      detail: skipped ? `${skipped} The app explicitly skipped send.` : "The app explicitly skipped send.",
+      diagnosis: execution.success
+        ? { code: "confirmed", title: "Confirmed", detail: "The chain reported successful execution." }
+        : { code: "executed_with_error", title: "Executed with error", detail: "The chain reported an execution error." },
+      evidence: [execution.index],
+      nextCheck: execution.success ? null : "Inspect the recorded execution error in the app.",
     };
   }
-  if (closure) {
+  if (skipped) {
+    const { error, index } = skipped;
     return {
-      code: "window_closed",
-      title: "Validity window closed",
-      detail: historyMiss
-        ? `${closure} No confirmation observed in the subsequent history lookup.`
-        : `${closure} A subsequent history lookup is needed to check the outcome.`,
+      diagnosis: {
+        code: "send_skipped",
+        title: error ? "Send skipped after simulation error" : "Send skipped",
+        detail: error ? `${error.detail} The app explicitly skipped send.` : "The app explicitly skipped send.",
+      },
+      evidence: error ? [error.index, index] : [index],
+      nextCheck: error?.custom ? "Look up the custom error in the program for this instruction." : null,
     };
   }
-  if (timedOut) return unknown("The app stopped waiting. The chain outcome is unresolved.");
-  if (submitted) return unknown("The RPC returned a signature. Confirmation remains unknown.");
-  if (simulation) return unknown(`${simulation} The app's send decision is missing.`);
-  return unknown("There is insufficient evidence to determine the outcome.");
+  if (closure && bound && submitted !== undefined) {
+    const detail = `Finalized block height ${closure.height} exceeded ${bound.height}.`;
+    const evidence = [bound.index, submitted, closure.index];
+    if (historyMiss !== undefined) evidence.push(historyMiss);
+    return {
+      diagnosis: {
+        code: "window_closed",
+        title: "Validity window closed",
+        detail: historyMiss !== undefined
+          ? `${detail} No confirmation observed in the subsequent history lookup.`
+          : `${detail} A subsequent history lookup is needed to check the outcome.`,
+      },
+      evidence,
+      nextCheck: historyMiss !== undefined
+        ? "Reconcile the app's recorded state before considering a retry. Execution remains unknown."
+        : "Check for a later status observation with transaction history enabled.",
+    };
+  }
+  const checkStatus = "Look for a confirmed or finalized status for this attempt.";
+  if (timeout !== undefined) {
+    return unresolved("The app stopped waiting. The chain outcome is unresolved.",
+      submitted === undefined ? [timeout] : [submitted, timeout],
+      submitted === undefined ? "Check whether the app submitted this attempt." : checkStatus);
+  }
+  if (submitted !== undefined) {
+    return unresolved("The RPC returned a signature. Confirmation remains unknown.", [submitted], checkStatus);
+  }
+  if (simulation) {
+    return unresolved(`${simulation.detail} The app's send decision is missing.`, [simulation.index],
+      "Look for an explicit send or skip decision in the app.");
+  }
+  return unresolved("There is insufficient evidence to determine the outcome.", [],
+    "Identify the app's send decision and any matching status observations.");
+}
+
+export function diagnose(events: readonly Observation[]): Diagnosis {
+  return investigate(events).diagnosis;
 }

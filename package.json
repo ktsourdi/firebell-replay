@@ -1,0 +1,27 @@
+{
+  "name": "@ktsourdi/firebell-replay",
+  "version": "0.1.0-alpha.1",
+  "description": "Replay normalized Solana transaction observations offline.",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "repository": "github:ktsourdi/firebell-replay",
+  "exports": {
+    ".": {
+      "types": "./dist/sdk.d.ts",
+      "import": "./dist/sdk.js"
+    }
+  },
+  "files": ["dist/*.js", "dist/*.d.ts"],
+  "engines": { "node": ">=24.2.0" },
+  "scripts": {
+    "test": "node --test *.test.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "typescript": "6.0.3"
+  }
+}
