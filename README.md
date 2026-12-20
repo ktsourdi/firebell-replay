@@ -1,10 +1,12 @@
 # Firebell Replay
 
+[![Tests](https://github.com/ktsourdi/firebell-replay/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/ktsourdi/firebell-replay/actions/workflows/test.yml)
+
 Did the Solana swap fail, or did your app stop waiting? Firebell Replay is
 an offline TypeScript SDK for diagnosing one transaction attempt at a time.
 It cites the observations behind each finding and suggests the next check.
 
-**Alpha** · MIT · Zero runtime dependencies · [Solana Kit guide](./docs/solana-kit.md)
+**Alpha** · MIT · Zero runtime dependencies · [Solana Kit guide](./docs/solana-kit.md) · [Agent skill](#use-the-agent-skill) · [Roadmap](./ROADMAP.md)
 
 [Replay two swaps](https://firebell.dev/#demo) · [Investigate two incidents](https://firebell.dev/incidents/)
 
@@ -16,14 +18,45 @@ tests run offline with no package installation.
 ```sh
 git clone https://github.com/ktsourdi/firebell-replay.git
 cd firebell-replay
+node cli.ts < examples/attempts.json
 node example-kit.ts
 node replay.ts
 node --test *.test.ts
 ```
 
 The examples work entirely from supplied observations. They make no
-wallet or RPC calls and send no transactions or telemetry. Keep each
-attempt in its own list, including retries.
+wallet or RPC calls and send no transactions or telemetry. Assign a fresh
+local attempt ID to each retry.
+
+## What the CLI tells you
+
+| Synthetic attempt | Input evidence | Finding | Next check |
+| --- | --- | --- | --- |
+| `quote` | Custom 6001 on instruction 2 and an explicit skip | `send_skipped` | Check the program's definition of 6001 |
+| `swap` | RPC accepted, validity window closed, later history lookup missed | `window_closed` | Reconcile the original attempt. Execution remains unknown |
+
+Try removing the `send_skipped` record from a copy of the [sample](./examples/attempts.json).
+The first finding changes to `unknown`. A simulation error alone leaves the
+app's next action open.
+
+The CLI accepts one nonempty JSON array on stdin, up to 1 MiB. It writes
+`{ "version": 1, "attempts": [...] }` to stdout. Exit code 0 means the
+replay ran successfully, including unresolved cases. Invalid input exits
+with code 2 and a short stderr message. See the [event reference](./.agents/skills/firebell-triage/references/events.md)
+for accepted fields. Keep private data out of IDs and input files.
+
+## Use the agent skill
+
+Open the checkout in Codex and try this with the [Firebell triage skill](./.agents/skills/firebell-triage/SKILL.md).
+
+> Use $firebell-triage on examples/attempts.json. What happened to each attempt? Cite the rows and explain what is still unknown.
+
+To use it in another project, run `node scripts/build-skill.mjs` here.
+Copy the resulting `dist/firebell-triage` folder into that project's
+`.agents/skills/` directory. The portable copy contains the CLI, SDK, license
+and a synthetic sample. It runs locally on Node.js without installing packages.
+An agent reading a file can still see its contents. Use only synthetic or
+sanitized inputs that you are comfortable sharing with that agent.
 
 ## Use the SDK
 
@@ -143,7 +176,7 @@ console.log(diagnose(expiry).detail);
 
 Run `node example-app.ts` with Node.js 24. It converts two synthetic app
 attempts into inputs for the existing incident classifier. Expect
-`attempt-1 · send_skipped` and `attempt-2 · window_closed`.
+`quote · send_skipped` and `swap · window_closed`.
 
 To try the same path with an app, emit allowlisted [`AppLog`](./app-logs.ts)
 records at the call sites you already control. Give each send attempt an
@@ -160,7 +193,9 @@ confirm, or retry transactions.
 
 ## Feedback
 
-If you find a case the replay misses, [open an issue](https://github.com/ktsourdi/firebell-replay/issues/new) with a short list of synthetic events, the outcome you expected and the outcome you saw. Keep wallet addresses, signatures, private logs and credentials out of examples.
+If you find a case the replay misses, [report a synthetic case](https://github.com/ktsourdi/firebell-replay/issues/new?template=replay-case.md).
+The [roadmap](./ROADMAP.md) lists the evidence we need for the next release.
+Keep wallet addresses, signatures, private logs and credentials out of examples.
 
 ## License
 
