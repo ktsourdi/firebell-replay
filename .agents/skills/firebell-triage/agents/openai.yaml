@@ -1,0 +1,4 @@
+interface:
+  display_name: "Firebell Triage"
+  short_description: "Explain Solana transaction attempts from offline logs"
+  default_prompt: "Use $firebell-triage to explain these normalized Solana events and cite the evidence for each attempt."
