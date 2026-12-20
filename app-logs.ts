@@ -17,6 +17,52 @@ export type AppLog = LogFields & (
   | { readonly event: "confirmed"; readonly execution: "success" | "error" }
 );
 
+function unsigned(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function isAppLog(value: unknown): value is AppLog {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const row = value as Record<string, unknown>;
+  const keys = Object.keys(row);
+  const fields = (...extra: string[]) =>
+    keys.length === 3 + extra.length &&
+    ["attemptId", "elapsedMs", "event", ...extra].every(key => keys.includes(key));
+  if (typeof row.attemptId !== "string" || !/^[A-Za-z0-9_-]{1,31}$/.test(row.attemptId) ||
+      typeof row.elapsedMs !== "number" || !Number.isFinite(row.elapsedMs) || row.elapsedMs < 0) {
+    return false;
+  }
+  switch (row.event) {
+    case "simulation_error":
+      return fields("instructionIndex", "customCode") &&
+        unsigned(row.instructionIndex) && row.instructionIndex <= 255 &&
+        unsigned(row.customCode) && row.customCode <= 0xffffffff;
+    case "blockhash_observed":
+      return fields("lastValidBlockHeight") && unsigned(row.lastValidBlockHeight);
+    case "finalized_height":
+      return fields("height") && unsigned(row.height);
+    case "status_missing":
+      return fields("historySearched") && typeof row.historySearched === "boolean";
+    case "confirmed":
+      return fields("execution") && (row.execution === "error" || row.execution === "success");
+    case "send_skipped":
+    case "rpc_accepted":
+    case "deadline_reached":
+      return fields();
+    default:
+      return false;
+  }
+}
+
+/** Validate decoded JSON without quoting potentially private input in errors. */
+export function parseAppLogs(input: unknown): readonly AppLog[] {
+  if (!Array.isArray(input)) throw new TypeError("Expected an array of app logs.");
+  for (const [index, row] of input.entries()) {
+    if (!isAppLog(row)) throw new TypeError(`Invalid app log at index ${index}.`);
+  }
+  return input;
+}
+
 function toObservation(log: AppLog): Observation {
   switch (log.event) {
     case "simulation_error":
@@ -49,10 +95,7 @@ function toObservation(log: AppLog): Observation {
 export function diagnoseAppLogs(logs: readonly AppLog[]): Map<string, Diagnosis> {
   const attempts = new Map<string, AppLog[]>();
 
-  for (const log of logs) {
-    if (!log.attemptId.trim() || !Number.isFinite(log.elapsedMs) || log.elapsedMs < 0) {
-      throw new TypeError("Each log needs an attempt ID and a finite, nonnegative elapsed time.");
-    }
+  for (const log of parseAppLogs(logs)) {
     const attempt = attempts.get(log.attemptId);
     if (attempt) {
       attempt.push(log);

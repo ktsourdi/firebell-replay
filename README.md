@@ -14,7 +14,7 @@ tests run offline with no package installation.
 git clone https://github.com/ktsourdi/firebell-replay.git
 cd firebell-replay
 node replay.ts
-node --test
+node --test *.test.ts
 ```
 
 The examples work entirely from supplied observations. They make no
@@ -98,13 +98,14 @@ attempts into inputs for the existing incident classifier. Expect
 
 To try the same path with an app, emit allowlisted [`AppLog`](./app-logs.ts)
 records at the call sites you already control. Give each send attempt an
-opaque local ID and timestamp observations with the same elapsed-time clock.
+opaque local ID (1–31 ASCII letters, digits, underscores or hyphens) and
+timestamp observations with the same elapsed-time clock.
 Associate status observations with the correct attempt before passing them
 to `diagnoseAppLogs`. An explicit decision to skip a send requires its own
 record. A missing RPC status alone leaves the outcome unresolved.
 
-The adapter takes typed, normalized records; the example does not ingest raw
-RPC JSON or instrument a wallet. Keep signatures, wallet addresses, raw
+The adapter checks normalized records at runtime and rejects unexpected
+fields. Use `parseAppLogs` to validate decoded JSON. Keep signatures, wallet addresses, raw
 transactions and free-form logs out of the records. The adapter does not send,
 confirm, or retry transactions.
 
