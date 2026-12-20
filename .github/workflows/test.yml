@@ -16,5 +16,5 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - run: node --test index.test.ts
+      - run: node --test index.test.ts evidence.test.ts
       - run: node replay.ts
