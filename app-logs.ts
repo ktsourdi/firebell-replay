@@ -1,4 +1,4 @@
-import { diagnose, type Diagnosis, type Observation } from "./evidence.ts";
+import { investigate, type Diagnosis, type Observation } from "./evidence.ts";
 
 type LogFields = { readonly attemptId: string; readonly elapsedMs: number };
 
@@ -8,6 +8,7 @@ type LogFields = { readonly attemptId: string; readonly elapsedMs: number };
  */
 export type AppLog = LogFields & (
   | { readonly event: "simulation_error"; readonly instructionIndex: number; readonly customCode: number }
+  | { readonly event: "simulation_succeeded" | "simulation_other_error" }
   | { readonly event: "send_skipped" }
   | { readonly event: "blockhash_observed"; readonly lastValidBlockHeight: number }
   | { readonly event: "rpc_accepted" }
@@ -21,6 +22,10 @@ function unsigned(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 
+export function isAttemptId(value: unknown): value is string {
+  return typeof value === "string" && /^[A-Za-z0-9_-]{1,31}$/.test(value);
+}
+
 function isAppLog(value: unknown): value is AppLog {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const row = value as Record<string, unknown>;
@@ -28,7 +33,7 @@ function isAppLog(value: unknown): value is AppLog {
   const fields = (...extra: string[]) =>
     keys.length === 3 + extra.length &&
     ["attemptId", "elapsedMs", "event", ...extra].every(key => keys.includes(key));
-  if (typeof row.attemptId !== "string" || !/^[A-Za-z0-9_-]{1,31}$/.test(row.attemptId) ||
+  if (!isAttemptId(row.attemptId) ||
       typeof row.elapsedMs !== "number" || !Number.isFinite(row.elapsedMs) || row.elapsedMs < 0) {
     return false;
   }
@@ -45,6 +50,8 @@ function isAppLog(value: unknown): value is AppLog {
       return fields("historySearched") && typeof row.historySearched === "boolean";
     case "confirmed":
       return fields("execution") && (row.execution === "error" || row.execution === "success");
+    case "simulation_succeeded":
+    case "simulation_other_error":
     case "send_skipped":
     case "rpc_accepted":
     case "deadline_reached":
@@ -70,6 +77,10 @@ function toObservation(log: AppLog): Observation {
         kind: "simulateTransaction",
         err: { InstructionError: [log.instructionIndex, { Custom: log.customCode }] },
       };
+    case "simulation_succeeded":
+      return { kind: "simulateTransaction", err: null };
+    case "simulation_other_error":
+      return { kind: "simulateTransaction", err: "other" };
     case "send_skipped":
       return { kind: "sendSkipped" };
     case "blockhash_observed":
@@ -91,23 +102,37 @@ function toObservation(log: AppLog): Observation {
   }
 }
 
-/** Diagnose interleaved attempts independently. Input order breaks timestamp ties. */
-export function diagnoseAppLogs(logs: readonly AppLog[]): Map<string, Diagnosis> {
-  const attempts = new Map<string, AppLog[]>();
+export type AttemptReport = Diagnosis & {
+  attemptId: string;
+  evidence: { index: number; elapsedMs: number; event: AppLog["event"] }[];
+  nextCheck: string | null;
+};
 
-  for (const log of parseAppLogs(logs)) {
+/** Cite original array positions even when attempts are interleaved or arrive late. */
+export function inspectAppLogs(input: unknown): AttemptReport[] {
+  const attempts = new Map<string, { log: AppLog; index: number }[]>();
+  for (const [index, log] of parseAppLogs(input).entries()) {
     const attempt = attempts.get(log.attemptId);
     if (attempt) {
-      attempt.push(log);
+      attempt.push({ log, index });
     } else {
-      attempts.set(log.attemptId, [log]);
+      attempts.set(log.attemptId, [{ log, index }]);
     }
   }
 
-  const results = new Map<string, Diagnosis>();
-  for (const [id, attempt] of attempts) {
-    attempt.sort((a, b) => a.elapsedMs - b.elapsedMs);
-    results.set(id, diagnose(attempt.map(toObservation)));
-  }
-  return results;
+  return Array.from(attempts, ([attemptId, attempt]) => {
+    attempt.sort((a, b) => a.log.elapsedMs - b.log.elapsedMs);
+    const { diagnosis, evidence, nextCheck } = investigate(attempt.map(({ log }) => toObservation(log)));
+    const citations = evidence.sort((a, b) => a - b).map(position => {
+      const { index, log: { elapsedMs, event } } = attempt[position];
+      return { index, elapsedMs, event };
+    });
+    return { attemptId, ...diagnosis, evidence: citations, nextCheck };
+  });
+}
+
+/** Diagnose interleaved attempts independently. Input order breaks timestamp ties. */
+export function diagnoseAppLogs(logs: readonly AppLog[]): Map<string, Diagnosis> {
+  return new Map(inspectAppLogs(logs).map(({ attemptId, code, title, detail }) =>
+    [attemptId, { code, title, detail }]));
 }
