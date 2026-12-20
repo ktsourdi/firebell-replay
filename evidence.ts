@@ -47,6 +47,7 @@ export function diagnose(events: readonly Observation[]): Diagnosis {
   let limit: number | undefined;
   let closure: string | undefined;
   let historyMiss = false;
+  let execution: "success" | "error" | undefined;
 
   for (const event of events) {
     switch (event.kind) {
@@ -72,9 +73,11 @@ export function diagnose(events: readonly Observation[]): Diagnosis {
       case "getSignatureStatuses": {
         const status = event.status;
         if (status?.confirmationStatus === "confirmed" || status?.confirmationStatus === "finalized") {
-          return status.err === null
-            ? { code: "confirmed", title: "Confirmed", detail: "The chain reported successful execution." }
-            : { code: "executed_with_error", title: "Executed with error", detail: "The chain reported an execution error." };
+          const observed = status.err === null ? "success" : "error";
+          if (execution && execution !== observed) {
+            return unknown("The execution records conflict. Check the attempt ID.");
+          }
+          execution = observed;
         }
         if (closure && event.searchTransactionHistory && status === null) historyMiss = true;
         break;
@@ -85,7 +88,14 @@ export function diagnose(events: readonly Observation[]): Diagnosis {
     }
   }
 
-  if (skipped !== undefined && submitted) return unknown("The send records conflict. Check the attempt ID.");
+  if (skipped !== undefined && (submitted || execution)) {
+    return unknown("The send records conflict. Check the attempt ID.");
+  }
+  if (execution) {
+    return execution === "success"
+      ? { code: "confirmed", title: "Confirmed", detail: "The chain reported successful execution." }
+      : { code: "executed_with_error", title: "Executed with error", detail: "The chain reported an execution error." };
+  }
   if (skipped !== undefined) {
     return {
       code: "send_skipped",
