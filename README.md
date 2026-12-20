@@ -1,18 +1,22 @@
 # Firebell Replay
 
-Did the Solana swap fail, or did the app stop waiting? Four synthetic
-examples show how each new observation changes what a developer can conclude.
+Did the Solana swap fail, or did your app stop waiting? Firebell Replay is
+an offline TypeScript SDK for diagnosing one transaction attempt at a time.
+It cites the observations behind each finding and suggests the next check.
+
+**Alpha** · MIT · Zero runtime dependencies · [Solana Kit guide](./docs/solana-kit.md)
 
 [Replay two swaps](https://firebell.dev/#demo) · [Investigate two incidents](https://firebell.dev/incidents/)
 
 ## Run locally
 
-Use Node.js 24. Once you clone the repository, all four examples and the
+Use Node.js 24.2 or newer. Once you clone the repository, the examples and the
 tests run offline with no package installation.
 
 ```sh
 git clone https://github.com/ktsourdi/firebell-replay.git
 cd firebell-replay
+node example-kit.ts
 node replay.ts
 node --test *.test.ts
 ```
@@ -20,6 +24,51 @@ node --test *.test.ts
 The examples work entirely from supplied observations. They make no
 wallet or RPC calls and send no transactions or telemetry. Keep each
 attempt in its own list, including retries.
+
+## Use the SDK
+
+The [public entry point](./sdk.ts) accepts normalized app observations. Try
+this in the checkout with Node or import the same functions from a locally
+packed copy of `@ktsourdi/firebell-replay`.
+
+```ts
+import { createKitAttempt, inspectAppLogs } from "./sdk.ts";
+
+const attempt = createKitAttempt("swap-1");
+attempt.rpcAccepted();
+attempt.deadlineReached();
+const [early] = inspectAppLogs(attempt.snapshot());
+console.log(early.code, early.nextCheck); // unknown, look for a matching status
+
+attempt.signatureStatus({ value: [{ confirmationStatus: "confirmed", err: null }] }, true);
+const [late] = inspectAppLogs(attempt.snapshot());
+console.log(late.code, late.evidence[0].index); // confirmed, 2
+```
+
+`inspectAppLogs` validates the whole array and returns one report per attempt
+in first-seen order. Each report has an `attemptId`, `code`, `title`, `detail`,
+`evidence` and a nullable `nextCheck`. Evidence cites zero-based input indices,
+even if records arrive out of order. Equal timestamps preserve input order.
+The [Kit guide](./docs/solana-kit.md) shows where to record the observations
+in an existing app using recent blockhashes. The app associates each status
+with its own attempt. Firebell cannot verify that mapping or fetch missing data.
+
+### Build a local package
+
+This alpha is available from source. Run the following in the checkout
+to build an ESM tarball with TypeScript declarations. No registry release
+is required.
+
+```sh
+npm ci --ignore-scripts
+npm run typecheck
+npm pack
+```
+
+In another ESM project, run `npm install /path/to/ktsourdi-firebell-replay-0.1.0-alpha.1.tgz`
+and import from `"@ktsourdi/firebell-replay"`. CI also runs
+`node scripts/check-package.mjs`, which installs the tarball in a fresh
+temporary project and checks both types and runtime behavior.
 
 ## Read the timelines
 

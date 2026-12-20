@@ -19,3 +19,7 @@ jobs:
       - run: node --test *.test.ts
       - run: node replay.ts
       - run: node example-app.ts
+      - run: node example-kit.ts
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run typecheck
+      - run: node scripts/check-package.mjs
