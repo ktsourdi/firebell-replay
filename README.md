@@ -14,7 +14,7 @@ tests run offline with no package installation.
 git clone https://github.com/ktsourdi/firebell-replay.git
 cd firebell-replay
 node replay.ts
-node --test index.test.ts evidence.test.ts
+node --test
 ```
 
 The examples work entirely from supplied observations. They make no
@@ -89,6 +89,24 @@ console.log(diagnose(expiry).code);                 // window_closed
 console.log(diagnose(expiry).detail);
 // Finalized block height 312451 exceeded 312450. No confirmation observed in the subsequent history lookup.
 ```
+
+## Try the app-log adapter
+
+Run `node example-app.ts` with Node.js 24. It converts two synthetic app
+attempts into inputs for the existing incident classifier. Expect
+`attempt-1 · send_skipped` and `attempt-2 · window_closed`.
+
+To try the same path with an app, emit allowlisted [`AppLog`](./app-logs.ts)
+records at the call sites you already control. Give each send attempt an
+opaque local ID and timestamp observations with the same elapsed-time clock.
+Associate status observations with the correct attempt before passing them
+to `diagnoseAppLogs`. An explicit decision to skip a send requires its own
+record. A missing RPC status alone leaves the outcome unresolved.
+
+The adapter takes typed, normalized records; the example does not ingest raw
+RPC JSON or instrument a wallet. Keep signatures, wallet addresses, raw
+transactions and free-form logs out of the records. The adapter does not send,
+confirm, or retry transactions.
 
 ## Feedback
 
