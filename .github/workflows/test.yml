@@ -20,6 +20,13 @@ jobs:
       - run: node replay.ts
       - run: node example-app.ts
       - run: node example-kit.ts
+      - name: Compare standalone skill and checkout reports
+        run: |
+          node scripts/build-skill.mjs
+          node cli.ts < examples/attempts.json > "$RUNNER_TEMP/checkout.json"
+          cd dist/firebell-triage
+          node scripts/cli.ts < references/attempts.json > "$RUNNER_TEMP/portable.json"
+          diff -u "$RUNNER_TEMP/checkout.json" "$RUNNER_TEMP/portable.json"
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run typecheck
       - run: node scripts/check-package.mjs
