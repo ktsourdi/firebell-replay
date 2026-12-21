@@ -1,12 +1,24 @@
 name: Test
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - README.md
+      - ROADMAP.md
+      - 'docs/**'
+      - '.github/ISSUE_TEMPLATE/**'
 
 permissions:
   contents: read
 
+concurrency:
+  group: verify-main
+  cancel-in-progress: true
+
 jobs:
   replay:
+    if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -16,28 +28,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - run: node --test *.test.ts trials/*.test.ts
-      - run: node replay.ts
-      - run: node example-app.ts
-      - run: node example-kit.ts
-      - name: Compare standalone skill and checkout reports
-        run: |
-          node scripts/build-skill.mjs
-          node cli.ts < examples/attempts.json > "$RUNNER_TEMP/checkout.json"
-          diff -u schemas/v1/input.json dist/firebell-triage/references/input.schema.json
-          diff -u schemas/v1/output.json dist/firebell-triage/references/output.schema.json
-          cd dist/firebell-triage
-          node scripts/cli.ts < references/attempts.json > "$RUNNER_TEMP/portable.json"
-          diff -u references/report.json "$RUNNER_TEMP/portable.json"
-          diff -u "$RUNNER_TEMP/checkout.json" "$RUNNER_TEMP/portable.json"
+          package-manager-cache: false
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npm run typecheck
-      - run: npm run test:schemas
-      - run: npm run test:trial
-      - run: node scripts/check-package.mjs
-      - name: Install isolated Solana Kit test dependencies
-        run: npm ci --prefix integration/kit --ignore-scripts --no-audit --no-fund
-      - name: Type-check and replay synthetic responses through Solana Kit
-        run: |
-          node node_modules/typescript/bin/tsc --project integration/kit/tsconfig.json
-          npm --prefix integration/kit test
+      - run: npm ci --prefix integration/kit --ignore-scripts --no-audit --no-fund
+      - run: npm run verify

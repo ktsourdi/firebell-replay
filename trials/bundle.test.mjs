@@ -5,12 +5,16 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { replayReport } from "../sdk.ts";
 import { roundsFor, toCsv } from "./protocol.mjs";
+import { summarize } from "./summary.mjs";
 
 const read = file => readFileSync(new URL(file, import.meta.url), "utf8");
-const html = read("../dist/firebell-trial.html").replaceAll(/\r\n?/g, "\n");
-const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+function bundle(page) {
+  const html = read("../dist/firebell-" + page + ".html").replaceAll(/\r\n?/g, "\n");
+  return { html, script: html.match(/<script>([\s\S]*?)<\/script>/)?.[1] };
+}
 
-test("the trial CSP allows only the embedded script and blocks external connections", () => {
+for (const page of ["trial", "results"]) test(page + " permits only the embedded script and blocks external connections", () => {
+  const { html, script } = bundle(page);
   assert.equal(html.match(/<script\b/gi)?.length, 1);
   assert.ok(script);
   const policy = html.slice(0, html.indexOf("<script>"))
@@ -24,6 +28,7 @@ test("the trial CSP allows only the embedded script and blocks external connecti
 });
 
 test("the standalone cases, replay reports, round order and CSV match the source modules", () => {
+  const { script } = bundle("trial");
   // Return the compiled API at the boundary before the DOM handlers run.
   const boundary = "// Browser entry point";
   assert.ok(script.includes(boundary));
@@ -44,4 +49,18 @@ test("the standalone cases, replay reports, round order and CSV match the source
     }));
     assert.equal(bundled.toCsv(records), toCsv(records));
   }
+});
+
+test("the results page accepts the trial export without embedding the replay SDK", () => {
+  const { script } = bundle("results");
+  const boundary = "// Browser entry point";
+  assert.ok(script.includes(boundary));
+  assert.doesNotMatch(script, /replayReport/);
+  const analyze = runInNewContext(script.replace(boundary, "return summarize;"), {}, { timeout: 1000 });
+  const csv = toCsv(roundsFor(1).map((round, i) => ({
+    ...round, session: 1, setup_seconds: i === 0 ? 9 : null, round_seconds: i ? 111 : 100,
+    manual_checks: 3, replay_runs: i, correct_out_of_2: 2, unsafe_claim: false, timeout: false,
+  })));
+  assert.deepEqual(structuredClone(analyze([csv])), summarize([csv]));
+  assert.throws(() => analyze([csv, csv]), /Duplicate/);
 });

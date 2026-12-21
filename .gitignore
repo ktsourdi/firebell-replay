@@ -2,4 +2,5 @@ node_modules/
 dist/
 *.tgz
 firebell-browser-*.csv
+firebell-browser-summary*.txt
 .DS_Store

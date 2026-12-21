@@ -36,6 +36,27 @@ report. Browser setup time does not measure SDK integration effort. Closing
 the tab clears unsaved work. The participant view hides the next case, but
 both cases are present in the file. Use it for guided sessions only.
 
+## Review browser results
+
+Open the second file, `dist/firebell-results.html`, on the facilitator's
+machine. **Try synthetic data** previews a fictional pilot with export
+disabled. To review a pilot, select the original CSVs from all its completed
+browser sessions together. Keep CLI results separate. File contents alone
+cannot establish how a session was run or how many independent teams took part.
+
+Each selection replaces the last. A malformed file or duplicate session
+number rejects the entire selection. The summary counts both rounds in
+every accepted file, including non-use, mistakes and timeouts. It reports
+accuracy per attempt and unsafe claims and timeouts per round. These two
+flags can overlap. Median setup time covers all sessions.
+
+For eligible pairs, subtract the replay round from the events-only round
+**within each session** before taking the median. Positive differences
+indicate fewer seconds or checks with replay. A negative value means more.
+`N/A` means there is no eligible comparison. Check the order breakdown and
+tally interruptions separately. Even an aggregate can be identifying in a
+small pilot. Keep the saved text private until you have permission to share.
+
 ## Assign the rounds
 
 Ask for consent to collect anonymous timings, check counts and outcomes.

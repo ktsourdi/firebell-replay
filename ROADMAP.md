@@ -11,13 +11,15 @@ attempt with fewer manual checks while staying honest about what is unknown?
 - Run the [same sample](./examples/attempts.json) through the CLI or the
   [agent skill](./.agents/skills/firebell-triage/SKILL.md) and follow the evidence back
   to the original input rows.
-- Pack a local ESM alpha with declarations and verify a clean consumer install in CI.
+- Pack a local ESM alpha with declarations and verify a clean consumer install.
 - Replay synthetic responses through the [pinned Solana Kit client](./integration/kit/replay.test.mts)
-  in CI, including bigint instruction errors and late confirmation.
+  offline, including bigint instruction errors and late confirmation.
 - Validate the [v1 JSON format](./docs/json-v1.md) using the bundled input and output schemas.
   The CLI, SDK and portable agent skill share one report implementation.
 - Build a [guided browser trial](./trials/facilitator.md#browser-sessions)
   as one offline HTML file with the SDK and two synthetic cases.
+- [Review anonymous browser exports](./trials/facilitator.md#review-browser-results)
+  offline, including non-use, unsafe answers and timeouts.
 
 ## Next milestones
 
@@ -47,5 +49,5 @@ identify the missing observation before expanding the feature set.
 
 [Share a synthetic replay case](https://github.com/ktsourdi/firebell-replay/issues/new?template=replay-case.md)
 or contribute a regression test. Start with `node --test *.test.ts trials/*.test.ts` on Node.js
-24.2+. For SDK changes also run `npm ci --ignore-scripts`, `npm run typecheck`,
-`npm run test:schemas`, `npm run test:trial` and `node scripts/check-package.mjs`.
+24.2+. Before merging, [verify the full checkout locally](./README.md#verify-the-full-checkout-locally)
+using `npm run verify`.

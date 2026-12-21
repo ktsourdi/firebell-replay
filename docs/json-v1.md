@@ -36,7 +36,7 @@ The same files live in [schemas/v1](../schemas/v1/) in the checkout and in
 `references/input.schema.json` and `references/output.schema.json` in the
 portable skill. Use a Draft 2020-12 validator with coercion, defaults and
 automatic removal of unknown fields disabled. The SDK performs its own
-runtime checks. The validator used in CI is a development dependency.
+runtime checks. The schema validator is a development dependency.
 
 ## Reading a report
 
@@ -73,4 +73,4 @@ Pin the schema version in the consumer. Reject unknown output versions.
 Changes to fields, allowed values or their meaning require a new version,
 separate schemas, example input and output, and migration notes before rollout.
 Diagnostic wording and bug fixes within the documented semantics can change
-without a version bump. Replaying a fixture in CI will surface those changes.
+without a version bump. Run `npm run test:schemas` locally to check the published example.
