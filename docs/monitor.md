@@ -1,0 +1,136 @@
+# Automatic diagnostics for one attempt
+
+Use `createAttemptMonitor` when the backend already sees the send response,
+deadline and signature status. Wire those call sites once. The monitor
+delivers notices as observations arrive, without an agent, a scheduled job
+or a Firebell server. It never sets a timeout, polls an endpoint or submits
+a transaction. The app supplies its own observations and delivery handler.
+
+In a source checkout, use Node.js 24.2+ and run `node example-monitor.ts`.
+The [example](https://github.com/ktsourdi/firebell-replay/blob/main/example-monitor.ts)
+is synthetic. It produces four notices in arrival order.
+
+| Attempt | Trigger or notice | Interpretation |
+| --- | --- | --- |
+| A | `deadline_reached` | The screen stopped waiting. Execution is unknown. |
+| B | `confirmed` | B succeeded. This does not resolve A. |
+| A | `window_closed` | A's finalized height exceeded the limit. The earlier lookup predates this observation. |
+| A | `status_lookup_failed` | The next request got no response. A still needs a successful history lookup. |
+
+The example exports two separate streams of information. The callback
+includes lookup failures. The optional [v1 snapshot](./json-v1.md) contains
+only validated replay events. Save the failure notice separately if you
+need it later.
+
+## Connect an existing Solana Kit client
+
+In a checkout import from `./sdk.ts`. After installing the local SDK tarball
+import from `@ktsourdi/firebell-replay`. Create the monitor when the attempt
+starts. Use a fresh opaque ID for each retry. Keep the signature and its
+mapping to the attempt in your app.
+
+```ts
+import { createAttemptMonitor } from "@ktsourdi/firebell-replay";
+
+const attempt = createAttemptMonitor("swap-1", {
+  onNotice(notice) {
+    if (notice.kind === "diagnosis") {
+      const { code, detail, nextCheck } = notice.report;
+      console.log(notice.trigger, code, detail, nextCheck);
+    } else {
+      console.log(notice.kind);
+    }
+  },
+});
+
+// Call these at the corresponding existing application boundaries.
+attempt.blockhash(latest);    // the recent blockhash response actually used
+attempt.rpcAccepted();        // only after the send RPC returned a signature
+attempt.deadlineReached();    // only when the app stopped waiting
+
+// Replace the await at an existing single-signature lookup.
+const history = true;
+const pending = rpc.getSignatureStatuses([signature], { searchTransactionHistory: history }).send();
+const result = await attempt.watchStatus(pending, history);
+```
+
+Here `latest`, `rpc` and `signature` belong to the host application.
+`watchStatus` observes an already started promise once. It returns the same
+resolved value or rethrows the original rejection. Keep the app's normal
+error handling. For a lookup already handled elsewhere use
+`attempt.signatureStatus(result, history)` on success or
+`attempt.statusLookupFailed(history)` on rejection. Use one recording path
+per observation.
+
+A successful lookup with a single null entry can supply a `status_missing`
+row. A rejected request contributes no status. A later successful result
+may still resolve execution. No notice grants permission to resend.
+
+## Connect structured backend events
+
+Map the known fields at the point where your app handles the event. The
+example adapter uses one monitor per attempt and a switch over app event
+types. Never pass through unfiltered event objects. Use elapsed milliseconds
+relative to the same attempt, including for late arrivals.
+
+```ts
+attempt.observe({ attemptId: "swap-1", elapsedMs: 200, event: "rpc_accepted" });
+attempt.observe({ attemptId: "swap-1", elapsedMs: 5000, event: "deadline_reached" });
+attempt.statusLookupFailed(true, 5500);
+```
+
+This is an alternative input path to the Kit recorder above. `observe`
+rejects unsupported fields and mismatched IDs with a TypeError. The app must
+attach the correct ID in the first place. A failed lookup has no v1 event
+type, so it uses its own method. The above example supplies the history
+flag and the elapsed time without passing the exception or a URL.
+
+## Forward to an existing span
+
+The optional mapper works with an active
+[OpenTelemetry JavaScript span](https://opentelemetry.io/docs/languages/js/instrumentation/).
+Use the app's own span for this attempt and end it in the app as usual.
+
+```ts
+import { createAttemptMonitor, toSpanEvent } from "@ktsourdi/firebell-replay";
+
+const attempt = createAttemptMonitor("swap-1", {
+  onNotice(notice) {
+    const { name, attributes } = toSpanEvent(notice);
+    span.addEvent(name, attributes);
+  },
+});
+```
+
+The mapper returns a name and a small set of fields. It omits attempt IDs,
+signatures, raw errors and diagnostic prose. The host controls sampling,
+retention and any external export. Keep the span recording for the observations
+you want to capture, or route later notices to a logger.
+
+| Event name | Attributes |
+| --- | --- |
+| `firebell.diagnosis` | `firebell.code`, `firebell.trigger`, `firebell.evidence_count` |
+| `firebell.status_lookup_failed` | `firebell.history_searched` |
+| `firebell.capacity_reached` | `firebell.max_events` |
+
+## Delivery and limits
+
+- Normal progress is quiet. Diagnosis triggers include `deadline_reached`,
+  `send_skipped`, `window_closed`, `history_miss` after closure,
+  `confirmed`, `executed_with_error` and `conflict`. Repeated polling with
+  unchanged advice stays quiet. Delayed evidence can revise a finding.
+- Repeated lookup failures with the same history setting produce a single
+  notice until a new lookup result arrives. Failures are separate from v1
+  evidence. Snapshot indices are local to the attempt, in ingestion order.
+- The monitor replays a bounded list on each accepted row. It is intended for
+  short attempts. The default `maxEvents` is 128 v1 rows. The next row emits
+  `capacity_reached` once. The monitor then stops collecting and `stopped`
+  is true. Treat the snapshot as incomplete. Discard the monitor when the
+  app finishes tracking that attempt.
+- The handler is called synchronously. Keep it short. Returned promises
+  are not awaited. A throw or rejected delivery increments `deliveryErrors`.
+  If recording a watched result fails, `observationErrors` increments and
+  the original RPC outcome passes through. There is no queue or redelivery.
+- Existing `createKitAttempt` and v1 CLI consumers need no migration.
+  The live callback types belong to the alpha SDK. They are separate from
+  the versioned CLI JSON contract.

@@ -37,6 +37,8 @@ export type Diagnosis = {
 
 export type Finding = {
   diagnosis: Diagnosis;
+  /** Internal signal for observers. It is separate from the v1 report. */
+  conflict?: true;
   /** Zero-based positions in the ordered observations that explain this conclusion. */
   evidence: number[];
   nextCheck: string | null;
@@ -47,7 +49,7 @@ function unresolved(detail: string, evidence: number[], nextCheck: string): Find
 }
 
 function conflict(detail: string, ...evidence: number[]): Finding {
-  return unresolved(detail, evidence, "Check the attempt ID and separate retries before replaying.");
+  return { ...unresolved(detail, evidence, "Check the attempt ID and separate retries before replaying."), conflict: true };
 }
 
 export function investigate(events: readonly Observation[]): Finding {

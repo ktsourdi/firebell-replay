@@ -110,6 +110,11 @@ export type AttemptReport = Diagnosis & {
 
 /** Cite original array positions even when attempts are interleaved or arrive late. */
 export function inspectAppLogs(input: unknown): AttemptReport[] {
+  return inspectFindings(input).map(({ report }) => report);
+}
+
+/** Shared classification for replay and live monitoring, including internal conflict state. */
+export function inspectFindings(input: unknown) {
   const attempts = new Map<string, { log: AppLog; index: number }[]>();
   for (const [index, log] of parseAppLogs(input).entries()) {
     const attempt = attempts.get(log.attemptId);
@@ -122,12 +127,13 @@ export function inspectAppLogs(input: unknown): AttemptReport[] {
 
   return Array.from(attempts, ([attemptId, attempt]) => {
     attempt.sort((a, b) => a.log.elapsedMs - b.log.elapsedMs);
-    const { diagnosis, evidence, nextCheck } = investigate(attempt.map(({ log }) => toObservation(log)));
+    const { diagnosis, evidence, nextCheck, conflict } = investigate(attempt.map(({ log }) => toObservation(log)));
     const citations = evidence.sort((a, b) => a - b).map(position => {
       const { index, log: { elapsedMs, event } } = attempt[position];
       return { index, elapsedMs, event };
     });
-    return { attemptId, ...diagnosis, evidence: citations, nextCheck };
+    const report: AttemptReport = { attemptId, ...diagnosis, evidence: citations, nextCheck };
+    return { report, conflict: conflict === true };
   });
 }
 

@@ -3,8 +3,9 @@
 [![Tests](https://github.com/ktsourdi/firebell-replay/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/ktsourdi/firebell-replay/actions/workflows/test.yml)
 
 Did the Solana swap fail, or did your app stop waiting? Firebell Replay is
-an offline TypeScript SDK for diagnosing one transaction attempt at a time.
-It cites the observations behind each finding and suggests the next check.
+a TypeScript SDK for diagnosing one transaction attempt at a time. Replay a
+saved incident offline or [get automatic notices](./docs/monitor.md) as your
+backend observes a deadline, an RPC lookup failure or a late confirmation.
 
 **Alpha** · MIT · Zero runtime dependencies · [Solana Kit guide](./docs/solana-kit.md) · [Agent skill](#use-the-agent-skill) · [Roadmap](./ROADMAP.md)
 
@@ -22,6 +23,7 @@ with no package installation.
 git clone https://github.com/ktsourdi/firebell-replay.git
 cd firebell-replay
 node cli.ts < examples/attempts.json
+node example-monitor.ts
 node example-kit.ts
 node replay.ts
 node --test *.test.ts trials/*.test.ts
@@ -30,6 +32,36 @@ node --test *.test.ts trials/*.test.ts
 The examples work entirely from supplied observations. They make no
 wallet or RPC calls and send no transactions or telemetry. Assign a fresh
 local attempt ID to each retry.
+
+### Get a diagnosis as the backend runs
+
+Give each submission attempt its own monitor. Connect its methods to the
+observations your app already makes. A callback receives meaningful changes.
+
+```ts
+import { createAttemptMonitor } from "./sdk.ts";
+
+const attempt = createAttemptMonitor("swap-1", {
+  onNotice(notice) {
+    if (notice.kind === "diagnosis") {
+      console.log(notice.trigger, notice.report.code, notice.report.nextCheck);
+    } else {
+      console.log(notice.kind);
+    }
+  },
+});
+attempt.rpcAccepted();        // quiet
+attempt.deadlineReached();    // deadline_reached, unknown
+attempt.deadlineReached();    // repeated observation, quiet
+attempt.statusLookupFailed(true); // status_lookup_failed, no RPC response
+attempt.signatureStatus({ value: [{ confirmationStatus: "confirmed", err: null }] }, true);
+// confirmed, confirmed, null
+```
+
+In the [two-attempt example](./example-monitor.ts), B confirms while A's
+execution remains unresolved. Run `node example-monitor.ts` to see the four
+notices in order. The [monitor guide](./docs/monitor.md) covers existing Kit
+promises, structured app events, bounded storage and OpenTelemetry span events.
 
 ### Replay both incidents through Solana Kit
 
@@ -145,7 +177,7 @@ npm run test:schemas
 npm pack
 ```
 
-In another ESM project, run `npm install /path/to/ktsourdi-firebell-replay-0.1.0-alpha.2.tgz`
+In another ESM project, run `npm install /path/to/ktsourdi-firebell-replay-0.1.0-alpha.3.tgz`
 and import from `"@ktsourdi/firebell-replay"`. Local verification runs
 `scripts/check-package.mjs`, which installs the tarball in a fresh
 temporary project and checks both types and runtime behavior.

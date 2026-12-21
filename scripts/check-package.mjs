@@ -17,6 +17,7 @@ try {
   npm(["install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", "./" + tarball], options);
   writeFileSync(join(cwd, "app.ts"), `
     import { createKitAttempt, inspectAppLogs, replayReport, type ReplayReport, type AppLog, type AttemptReport } from "@ktsourdi/firebell-replay";
+    import { createAttemptMonitor, toSpanEvent, type MonitorNotice } from "@ktsourdi/firebell-replay";
     import inputSchema from "@ktsourdi/firebell-replay/schemas/v1/input.json" with { type: "json" };
     import outputSchema from "@ktsourdi/firebell-replay/schemas/v1/output.json" with { type: "json" };
     const attempt = createKitAttempt("a");
@@ -27,6 +28,16 @@ try {
     const result: ReplayReport = replayReport(logs);
     if (inputSchema.type !== "array" || outputSchema.properties.version.const !== result.version ||
         result.attempts[0].code !== report.code) throw Error("Invalid v1 package");
+    const notices: MonitorNotice[] = [];
+    const monitor = createAttemptMonitor("demo", { onNotice: n => notices.push(n) });
+    monitor.rpcAccepted();
+    monitor.deadlineReached();
+    if (notices.length !== 1 || toSpanEvent(notices[0]).attributes["firebell.code"] !== "unknown")
+      throw Error("Missing monitor notice");
+    if (false) {
+      // @ts-expect-error SDK status properties are read-only
+      monitor.stopped = true;
+    }
     // @ts-expect-error a confirmation needs an execution result
     const invalid: AppLog = { event: "confirmed", attemptId: "a", elapsedMs: 2 };
   `);

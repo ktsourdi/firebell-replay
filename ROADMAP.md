@@ -6,6 +6,9 @@ attempt with fewer manual checks while staying honest about what is unknown?
 ## Available today
 
 - Replay synthetic wallet, simulation, submission, expiry and confirmation scenarios offline.
+- [Monitor individual attempts](./docs/monitor.md) as app events arrive.
+  Route changes to an existing logger or span, with failed lookups kept
+  separate from successful searches that return no status.
 - Record a recent-blockhash attempt at [Solana Kit call sites](./docs/solana-kit.md)
   and inspect it with the [TypeScript SDK](./sdk.ts).
 - Run the [same sample](./examples/attempts.json) through the CLI or the
@@ -26,12 +29,13 @@ attempt with fewer manual checks while staying honest about what is unknown?
 
 | Priority | Deliverable | How to verify it |
 | --- | --- | --- |
-| 1 | Independent developer trials | Aim for three independent Solana teams. Record setup time, correct conclusions, checks saved or added and any misleading result. Publish only consented, aggregate findings. |
-| 2 | Beta release | Reproduce the SDK install and portable skill from a clean checkout, address trial regressions, and document supported versions, upgrade steps and known limitations. |
+| 1 | Independent developer trials | Aim for three independent Solana teams. Measure the cost of connecting existing events separately from time spent on a second incident. Record wrong conclusions and extra checks. Share only consented aggregates. |
+| 2 | Reusable regression cases | Turn a sanitized incident into a runnable test with explicit expected outcomes. Verify transport failures, missing statuses and late confirmations separately. |
+| 3 | Beta release | Reproduce the SDK install and portable skill from a clean checkout, address trial regressions, and document supported versions, upgrade steps and known limitations. |
 
 These are proposed milestones. The current examples use synthetic data.
 The recorder relies on the host app to match status lookups to each attempt.
-Durable nonces, live monitoring, transaction submission and automated retries
+Durable nonces, hosted monitoring, transaction submission and automated retries
 are outside this alpha.
 
 ## Help us test the idea
