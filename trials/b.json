@@ -1,0 +1,12 @@
+[
+  { "attemptId": "ash", "elapsedMs": 110, "event": "blockhash_observed", "lastValidBlockHeight": 582704 },
+  { "attemptId": "pine", "elapsedMs": 70, "event": "blockhash_observed", "lastValidBlockHeight": 582703 },
+  { "attemptId": "pine", "elapsedMs": 330, "event": "rpc_accepted" },
+  { "attemptId": "ash", "elapsedMs": 360, "event": "rpc_accepted" },
+  { "attemptId": "ash", "elapsedMs": 5400, "event": "deadline_reached" },
+  { "attemptId": "pine", "elapsedMs": 5200, "event": "deadline_reached" },
+  { "attemptId": "pine", "elapsedMs": 82600, "event": "finalized_height", "height": 582704 },
+  { "attemptId": "ash", "elapsedMs": 82200, "event": "finalized_height", "height": 582704 },
+  { "attemptId": "ash", "elapsedMs": 82350, "event": "status_missing", "historySearched": true },
+  { "attemptId": "pine", "elapsedMs": 82800, "event": "status_missing", "historySearched": true }
+]

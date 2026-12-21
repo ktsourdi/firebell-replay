@@ -24,7 +24,7 @@ cd firebell-replay
 node cli.ts < examples/attempts.json
 node example-kit.ts
 node replay.ts
-node --test *.test.ts
+node --test *.test.ts trials/*.test.ts
 ```
 
 The examples work entirely from supplied observations. They make no
@@ -207,6 +207,10 @@ transactions and free-form logs out of the records. The adapter does not send,
 confirm, or retry transactions.
 
 ## Feedback
+
+Want to test the tool with another developer? The [paired trial guide](./trials/facilitator.md)
+compares two synthetic cases with and without Firebell. Participants should
+start with the [task only](./trials/participant.md) to avoid seeing the answer key.
 
 If you find a case the replay misses, [report a synthetic case](https://github.com/ktsourdi/firebell-replay/issues/new?template=replay-case.md).
 The [roadmap](./ROADMAP.md) lists the evidence we need for the next release.

@@ -86,7 +86,8 @@ const diagnosis = diagnoseAppLogs(attempt.snapshot()).get("swap-1");
   `InstructionError` with `Custom`. Other errors retain only their category.
   The most recent simulation before a skip supplies its error details.
 - A [finalized block height](https://solana.com/docs/rpc/http/getblockheight)
-  above the recorded limit closes the validity window. Heights outside the
+  strictly above the recorded limit [establishes expiry](https://solana.com/developers/cookbook/transactions/confirmation).
+  At the limit itself the window's closure remains unproven. Heights outside the
   nonnegative safe integer range are ignored to prevent rounding.
 - Use a [single-signature lookup](https://solana.com/docs/rpc/http/getsignaturestatuses).
   Empty or batched results, `processed` and indeterminate commitment add no

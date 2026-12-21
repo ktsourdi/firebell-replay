@@ -6,6 +6,8 @@ import inputSchema from "./v1/input.json" with { type: "json" };
 import outputSchema from "./v1/output.json" with { type: "json" };
 import sample from "../examples/attempts.json" with { type: "json" };
 import example from "../examples/report.json" with { type: "json" };
+import trialA from "../trials/a.json" with { type: "json" };
+import trialB from "../trials/b.json" with { type: "json" };
 import { inspectAppLogs, replayReport } from "../sdk.ts";
 
 const ajv = new Ajv2020({ strict: true, ownProperties: true });
@@ -44,6 +46,17 @@ test("the published v1 example matches the SDK, CLI and both schemas", () => {
   assert.deepEqual(JSON.parse(result.stdout), example);
   assert.deepEqual(replayReport(sample), example);
   assert.ok(isOutput(example));
+});
+
+test("both developer trials produce the same v1 report through the CLI and SDK", () => {
+  for (const trial of [trialA, trialB]) {
+    assert.ok(isInput(trial));
+    const result = cli(trial);
+    assert.equal(result.status, 0);
+    const report = JSON.parse(result.stdout);
+    assert.ok(isOutput(report));
+    assert.deepEqual(report, replayReport(trial));
+  }
 });
 
 test("each event accepts only its own fields, including at the numeric boundaries", () => {

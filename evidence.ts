@@ -56,7 +56,7 @@ export function investigate(events: readonly Observation[]): Finding {
   let submitted: number | undefined;
   let timeout: number | undefined;
   let bound: { index: number; height: number } | undefined;
-  let closure: { index: number; height: number } | undefined;
+  let finalized: { index: number; height: number } | undefined;
   let historyMiss: number | undefined;
   let execution: { index: number; success: boolean } | undefined;
 
@@ -85,9 +85,12 @@ export function investigate(events: readonly Observation[]): Finding {
         submitted ??= index;
         break;
       case "getBlockHeight":
-        if (submitted !== undefined && event.commitment === "finalized" && bound && event.blockHeight > bound.height) {
-          closure ??= { index, height: event.blockHeight };
-        }
+        if (submitted === undefined || !bound || event.commitment !== "finalized") break;
+        // Keep the strongest observation up to the first height proving expiry.
+        // A lookup made before this observation cannot describe what happened after it.
+        if (finalized && (finalized.height > bound.height || event.blockHeight <= finalized.height)) break;
+        finalized = { index, height: event.blockHeight };
+        historyMiss = undefined;
         break;
       case "getSignatureStatuses": {
         const status = event.status;
@@ -98,7 +101,7 @@ export function investigate(events: readonly Observation[]): Finding {
           }
           execution ??= { index, success };
         }
-        if (closure && event.searchTransactionHistory && status === null) historyMiss ??= index;
+        if (finalized && event.searchTransactionHistory && status === null) historyMiss ??= index;
         break;
       }
       case "timeout":
@@ -132,10 +135,17 @@ export function investigate(events: readonly Observation[]): Finding {
       nextCheck: error?.custom ? "Look up the custom error in the program for this instruction." : null,
     };
   }
-  if (closure && bound && submitted !== undefined) {
-    const detail = `Finalized block height ${closure.height} exceeded ${bound.height}.`;
-    const evidence = [bound.index, submitted, closure.index];
+  const checkStatus = "Look for a confirmed or finalized status for this attempt.";
+  if (finalized && bound && submitted !== undefined) {
+    const evidence = [bound.index, submitted, finalized.index];
     if (historyMiss !== undefined) evidence.push(historyMiss);
+    if (finalized.height <= bound.height) {
+      const relation = finalized.height === bound.height ? "equaled" : "was below";
+      const comparison = `Finalized block height ${finalized.height} ${relation} the last valid height of ${bound.height}.`;
+      const lookup = historyMiss !== undefined ? " A subsequent history lookup found no confirmation." : "";
+      return unresolved(`${comparison} Expiry is unproven.${lookup} Execution remains unknown.`, evidence, checkStatus);
+    }
+    const detail = `Finalized block height ${finalized.height} exceeded ${bound.height}.`;
     return {
       diagnosis: {
         code: "window_closed",
@@ -150,7 +160,6 @@ export function investigate(events: readonly Observation[]): Finding {
         : "Check for a later status observation with transaction history enabled.",
     };
   }
-  const checkStatus = "Look for a confirmed or finalized status for this attempt.";
   if (timeout !== undefined) {
     return unresolved("The app stopped waiting. The chain outcome is unresolved.",
       submitted === undefined ? [timeout] : [submitted, timeout],
