@@ -29,8 +29,23 @@ node --test *.test.ts trials/*.test.ts
 
 The examples work entirely from supplied observations. They make no
 wallet or RPC calls and send no transactions or telemetry. Assign a fresh
-local attempt ID to each retry. The optional [Kit integration tests](./docs/solana-kit.md#run-the-integration-tests)
-exercise a pinned Solana client against in-memory responses.
+local attempt ID to each retry.
+
+### Replay both incidents through Solana Kit
+
+The [reference flow](./docs/solana-kit.md#reproduce-the-two-incidents)
+uses the real Kit client with synthetic responses in memory. Install the
+isolated dependency once, then run either pipeline offline.
+
+```sh
+npm ci --prefix integration/kit --ignore-scripts --no-audit --no-fund
+node integration/kit/export.mts | node cli.ts
+node integration/kit/export.mts --late-confirmation | node cli.ts
+```
+
+In the first report, `quote` was skipped and `swap` has a closed validity
+window with unknown execution. The second run adds a later observation of
+confirmation for `swap`. Only its finding changes. No transaction is submitted.
 
 ### Verify the full checkout locally
 

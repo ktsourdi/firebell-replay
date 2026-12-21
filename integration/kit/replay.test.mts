@@ -1,31 +1,13 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   createSolanaRpcFromTransport,
-  isJsonRpcPayload,
-  signature,
   type Base64EncodedWireTransaction,
 } from "@solana/kit";
 import { createKitAttempt, inspectAppLogs } from "../../sdk.ts";
-
-// Only Kit's request builder and response transformer run. The transport returns
-// synthetic JSON-RPC results in order and fails on unexpected calls.
-function mockRpc(...replies: [method: string, result: unknown][]) {
-  return createSolanaRpcFromTransport(async <T,>({ payload }: { payload: unknown }) => {
-    assert.ok(isJsonRpcPayload(payload) && "id" in payload);
-    const reply = replies.shift();
-    assert.ok(reply, `Unexpected request for ${payload.method}`);
-    assert.equal(payload.method, reply[0]);
-    if (payload.method === "getSignatureStatuses") {
-      assert.deepEqual(payload.params, [[placeholder], { searchTransactionHistory: true }]);
-    }
-    return { id: payload.id, jsonrpc: "2.0", result: reply[1] } as T;
-  });
-}
-
-const response = (value: unknown) => ({ context: { slot: 123 }, value });
-const placeholder = signature("1".repeat(64));
-const history = { searchTransactionHistory: true };
+import { history, mockRpc, placeholder, response } from "./mock-rpc.mts";
 
 test("Kit decodes a simulation error and only the app decides to skip sending", async () => {
   const rpc = mockRpc(["simulateTransaction", response({
@@ -126,4 +108,43 @@ test("a processed status and a failed lookup supply no confirmation or history m
   }, /Synthetic transport failure/);
   assert.deepEqual(attempt.snapshot(), [{ attemptId: "swap", elapsedMs: 0, event: "rpc_accepted" }]);
   assert.equal(inspectAppLogs(attempt.snapshot())[0].code, "unknown");
+});
+
+const root = new URL("../../", import.meta.url);
+const example = (filename: string) => JSON.parse(readFileSync(new URL("examples/" + filename, root), "utf8"));
+
+function run(args: string[], input?: string) {
+  const result = spawnSync(process.execPath, args, { cwd: root, input, encoding: "utf8", timeout: 10000 });
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout;
+}
+
+test("the Kit export and CLI reproduce both published JSON examples", () => {
+  const events = run(["integration/kit/export.mts"]);
+  assert.deepEqual(JSON.parse(events), example("attempts.json"));
+  assert.deepEqual(JSON.parse(run(["cli.ts"], events)), example("report.json"));
+});
+
+test("a later confirmation adds one event and resolves only the matching attempt", () => {
+  const events = run(["integration/kit/export.mts", "--late-confirmation"]);
+  assert.deepEqual(JSON.parse(events), [
+    ...example("attempts.json"),
+    { attemptId: "swap", elapsedMs: 65000, event: "confirmed", execution: "success" },
+  ]);
+  const { attempts } = JSON.parse(run(["cli.ts"], events));
+  assert.equal(attempts.length, 2);
+  assert.deepEqual(attempts[0], example("report.json").attempts[0]);
+  assert.equal(attempts[1].attemptId, "swap");
+  assert.equal(attempts[1].code, "confirmed");
+  assert.deepEqual(attempts[1].evidence, [{ index: 7, elapsedMs: 65000, event: "confirmed" }]);
+  assert.equal(attempts[1].nextCheck, null);
+});
+
+test("the offline export rejects unsupported arguments without echoing them", () => {
+  const result = spawnSync(process.execPath, ["integration/kit/export.mts", "--private-value"],
+    { cwd: root, encoding: "utf8", timeout: 10000 });
+  assert.equal(result.status, 2);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /Usage/);
+  assert.doesNotMatch(result.stderr, /private-value/);
 });

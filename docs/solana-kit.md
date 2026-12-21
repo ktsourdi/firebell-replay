@@ -8,6 +8,39 @@ offline without installing Kit. The response shapes were checked against
 transport. The recorder accepts both `number` and `bigint` for instruction
 indices and custom error codes.
 
+## Reproduce the two incidents
+
+The [exporter](../integration/kit/export.mts) connects the Kit client to an
+[in-memory transport](../integration/kit/mock-rpc.mts). The transport returns
+synthetic JSON-RPC replies for simulation, blockhash, height and status calls.
+The example app supplies the decision to skip a send, the RPC acceptance event
+and its own deadline. There is no endpoint, signing step or transaction submission.
+
+From a clean checkout, install the isolated Kit dependency with the first
+command. The remaining commands run offline with Node.js 24.2+.
+
+```sh
+npm ci --prefix integration/kit --ignore-scripts --no-audit --no-fund
+node integration/kit/export.mts
+node integration/kit/export.mts | node cli.ts
+node integration/kit/export.mts --late-confirmation | node cli.ts
+```
+
+The exporter writes only normalized JSON to stdout. The default run reproduces
+the seven observations in [attempts.json](../examples/attempts.json). The CLI
+produces the [v1 example report](../examples/report.json). The synthetic clock
+advances immediately, with no real wait.
+
+| Attempt | First report | With one more status observation |
+| --- | --- | --- |
+| `quote` | `send_skipped` from rows 0 and 1 | Unchanged |
+| `swap` | `window_closed` from rows 2, 3, 5 and 6. Execution is unknown. | `confirmed` from row 7 |
+
+The optional flag appends a confirmed success observed at 65,000 ms. It keeps
+all seven earlier events. This timestamp indicates when the status became
+visible to the app. The actual execution time is unknown. The example never
+retries the swap.
+
 ## Run the integration tests
 
 The [integration suite](../integration/kit/replay.test.mts) uses the actual

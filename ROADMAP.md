@@ -12,8 +12,9 @@ attempt with fewer manual checks while staying honest about what is unknown?
   [agent skill](./.agents/skills/firebell-triage/SKILL.md) and follow the evidence back
   to the original input rows.
 - Pack a local ESM alpha with declarations and verify a clean consumer install.
-- Replay synthetic responses through the [pinned Solana Kit client](./integration/kit/replay.test.mts)
-  offline, including bigint instruction errors and late confirmation.
+- [Reproduce the two public incidents through Solana Kit](./docs/solana-kit.md#reproduce-the-two-incidents)
+  offline. Pipe the sanitized export into the CLI and compare the diagnosis
+  before and after a later confirmation observation.
 - Validate the [v1 JSON format](./docs/json-v1.md) using the bundled input and output schemas.
   The CLI, SDK and portable agent skill share one report implementation.
 - Build a [guided browser trial](./trials/facilitator.md#browser-sessions)
