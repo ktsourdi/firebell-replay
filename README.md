@@ -15,8 +15,8 @@ a signature or a recovery phrase. [Report suspicious requests](./SECURITY.md).
 
 ## Run locally
 
-Use Node.js 24.2 or newer. Once you clone the repository, the examples and the
-tests run offline with no package installation.
+Use Node.js 24.2 or newer. The examples and core tests below run offline
+with no package installation.
 
 ```sh
 git clone https://github.com/ktsourdi/firebell-replay.git
@@ -48,6 +48,16 @@ The CLI accepts one nonempty JSON array on stdin, up to 1 MiB. It writes
 replay ran successfully, including unresolved cases. Invalid input exits
 with code 2 and a short stderr message. See the [event reference](./.agents/skills/firebell-triage/references/events.md)
 for accepted fields. Keep private data out of IDs and input files.
+
+## Integrate with a tool or agent
+
+Pass the same nonempty array to `replayReport(input)` in the SDK or to the
+CLI on stdin. Both produce the [same JSON report](./examples/report.json).
+Use `attemptId`, `code` and `evidence` to make decisions. Wording can change.
+
+The [v1 input](./schemas/v1/input.json) and [v1 output](./schemas/v1/output.json)
+schemas ship with the SDK and the portable skill. See the [versioning guide](./docs/json-v1.md)
+for import paths, error handling and migration.
 
 ## Use the agent skill
 
@@ -99,10 +109,11 @@ is required.
 ```sh
 npm ci --ignore-scripts
 npm run typecheck
+npm run test:schemas
 npm pack
 ```
 
-In another ESM project, run `npm install /path/to/ktsourdi-firebell-replay-0.1.0-alpha.1.tgz`
+In another ESM project, run `npm install /path/to/ktsourdi-firebell-replay-0.1.0-alpha.2.tgz`
 and import from `"@ktsourdi/firebell-replay"`. CI also runs
 `node scripts/check-package.mjs`, which installs the tarball in a fresh
 temporary project and checks both types and runtime behavior.

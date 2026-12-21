@@ -24,11 +24,15 @@ jobs:
         run: |
           node scripts/build-skill.mjs
           node cli.ts < examples/attempts.json > "$RUNNER_TEMP/checkout.json"
+          diff -u schemas/v1/input.json dist/firebell-triage/references/input.schema.json
+          diff -u schemas/v1/output.json dist/firebell-triage/references/output.schema.json
           cd dist/firebell-triage
           node scripts/cli.ts < references/attempts.json > "$RUNNER_TEMP/portable.json"
+          diff -u references/report.json "$RUNNER_TEMP/portable.json"
           diff -u "$RUNNER_TEMP/checkout.json" "$RUNNER_TEMP/portable.json"
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run typecheck
+      - run: npm run test:schemas
       - run: node scripts/check-package.mjs
       - name: Install isolated Solana Kit test dependencies
         run: npm ci --prefix integration/kit --ignore-scripts --no-audit --no-fund

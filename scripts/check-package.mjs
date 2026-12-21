@@ -13,12 +13,17 @@ try {
   writeFileSync(join(cwd, "package.json"), '{"type":"module","private":true}');
   execFileSync("npm", ["install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", "./" + tarball], options);
   writeFileSync(join(cwd, "app.ts"), `
-    import { createKitAttempt, inspectAppLogs, type AppLog, type AttemptReport } from "@ktsourdi/firebell-replay";
+    import { createKitAttempt, inspectAppLogs, replayReport, type ReplayReport, type AppLog, type AttemptReport } from "@ktsourdi/firebell-replay";
+    import inputSchema from "@ktsourdi/firebell-replay/schemas/v1/input.json" with { type: "json" };
+    import outputSchema from "@ktsourdi/firebell-replay/schemas/v1/output.json" with { type: "json" };
     const attempt = createKitAttempt("a");
     attempt.rpcAccepted();
     const logs: readonly AppLog[] = attempt.snapshot();
     const [report]: AttemptReport[] = inspectAppLogs(logs);
     if (report.code !== "unknown" || report.evidence[0].index !== 0) throw Error("Unexpected report");
+    const result: ReplayReport = replayReport(logs);
+    if (inputSchema.type !== "array" || outputSchema.properties.version.const !== result.version ||
+        result.attempts[0].code !== report.code) throw Error("Invalid v1 package");
     // @ts-expect-error a confirmation needs an execution result
     const invalid: AppLog = { event: "confirmed", attemptId: "a", elapsedMs: 2 };
   `);

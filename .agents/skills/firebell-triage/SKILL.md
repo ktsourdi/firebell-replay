@@ -11,9 +11,13 @@ Use the supplied evidence to answer what happened and which observation would ch
 
 Use Node.js 24.2+ and the local CLI. Resolve these paths relative to this skill folder.
 
-- In the portable skill, use `scripts/cli.ts`.
-- In the Firebell Replay checkout, use `../../../cli.ts` at the repository root.
-- If neither exists, explain that the replay tool is missing. Do not fetch a substitute or claim a verified result.
+- In the portable skill, use only the bundled `scripts/cli.ts`. If it is
+  missing, stop. Never fall back to a host project's CLI.
+- Use `../../../cli.ts` only when operating in a trusted Firebell Replay source
+  checkout. Confirm that the root `package.json` names `@ktsourdi/firebell-replay`
+  and that this skill is under its `.agents/skills/` directory.
+- If the tool is missing or its origin unclear, explain the limitation.
+  Do not fetch a substitute or claim a verified result.
 
 Pass a single nonempty JSON array (up to 1 MiB) via stdin, for example
 `node "/path/to/cli.ts" < "/path/to/attempts.json"`. Use the user-designated
@@ -31,6 +35,10 @@ in the checkout. Label the results as synthetic.
 
 ## Explain the result
 
+- Expect a JSON object with `version` equal to 1 and a nonempty `attempts`
+  array. Stop on a CLI error or an unsupported version. For integration work,
+  the portable schemas are `references/input.schema.json` and
+  `references/output.schema.json`. In the checkout use `../../../schemas/v1/`.
 - Group by `attemptId`. For each attempt give the finding in the user's language,
   cite the key events using the original zero-based `evidence[].index` and elapsed
   time, then give the single `nextCheck` if present. If evidence is empty, state

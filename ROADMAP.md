@@ -14,14 +14,15 @@ attempt with fewer manual checks while staying honest about what is unknown?
 - Pack a local ESM alpha with declarations and verify a clean consumer install in CI.
 - Replay synthetic responses through the [pinned Solana Kit client](./integration/kit/replay.test.mts)
   in CI, including bigint instruction errors and late confirmation.
+- Validate the [v1 JSON format](./docs/json-v1.md) using the bundled input and output schemas.
+  The CLI, SDK and portable agent skill share one report implementation.
 
 ## Next milestones
 
 | Priority | Deliverable | How to verify it |
 | --- | --- | --- |
-| 1 | Stable input and output contracts | Publish machine-readable schemas and fixtures. Reject unsupported fields consistently in the SDK and CLI. Document versioning and migration before changing the wire format. |
-| 2 | Independent developer trials | Aim for three independent Solana teams. Record setup time, correct conclusions, checks saved or added and any misleading result. Publish only consented, aggregate findings. |
-| 3 | Beta release | Reproduce the SDK install and portable skill from a clean checkout, address trial regressions, and document supported versions, upgrade steps and known limitations. |
+| 1 | Independent developer trials | Aim for three independent Solana teams. Record setup time, correct conclusions, checks saved or added and any misleading result. Publish only consented, aggregate findings. |
+| 2 | Beta release | Reproduce the SDK install and portable skill from a clean checkout, address trial regressions, and document supported versions, upgrade steps and known limitations. |
 
 These are proposed milestones. The current examples use synthetic data.
 The recorder relies on the host app to match status lookups to each attempt.
@@ -41,5 +42,5 @@ identify the missing observation before expanding the feature set.
 
 [Share a synthetic replay case](https://github.com/ktsourdi/firebell-replay/issues/new?template=replay-case.md)
 or contribute a regression test. Start with `node --test *.test.ts` on Node.js
-24.2+. For SDK changes also run `npm ci --ignore-scripts`, `npm run typecheck`
-and `node scripts/check-package.mjs`.
+24.2+. For SDK changes also run `npm ci --ignore-scripts`, `npm run typecheck`,
+`npm run test:schemas` and `node scripts/check-package.mjs`.

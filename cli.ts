@@ -1,4 +1,4 @@
-import { inspectAppLogs } from "./sdk.ts";
+import { replayReport } from "./sdk.ts";
 
 const usage = "Pass a nonempty JSON array of normalized Firebell events on stdin (up to 1 MiB).";
 
@@ -12,9 +12,7 @@ async function run() {
     chunks.push(chunk);
   }
   const input: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)));
-  const attempts = inspectAppLogs(input);
-  if (!attempts.length) throw new Error();
-  console.log(JSON.stringify({ version: 1, attempts }, null, 2));
+  console.log(JSON.stringify(replayReport(input), null, 2));
 }
 
 try {
