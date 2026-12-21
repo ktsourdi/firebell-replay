@@ -1,7 +1,7 @@
 import {
   inspectFindings, isAttemptId, parseAppLogs, type AppLog, type AttemptReport,
 } from "./app-logs.ts";
-import { kitRecorder } from "./kit.ts";
+import { rpcRecorder } from "./kit.ts";
 
 type Trigger = Exclude<AttemptReport["code"], "unknown"> | "deadline_reached" | "conflict" | "history_miss";
 
@@ -14,7 +14,8 @@ export type MonitorNotice =
 export type IncidentRow =
   | AppLog
   | Extract<MonitorNotice, { kind: "status_lookup_failed" }>
-  | { kind: "status_processed"; attemptId: string };
+  | { kind: "status_processed"; attemptId: string }
+  | { kind: "status_indeterminate"; attemptId: string };
 
 export type MonitorOptions = {
   onNotice: (notice: MonitorNotice) => unknown;
@@ -122,22 +123,14 @@ export function createAttemptMonitor(attemptId: string, options: MonitorOptions)
     if (!repeated) emit({ kind: "status_lookup_failed", attemptId, elapsedMs, historySearched });
   }
 
-  const kit = kitRecorder(() => ({ attemptId, elapsedMs: elapsed() }), observe);
-  type StatusResult = Parameters<typeof kit.signatureStatus>[0];
+  const recorder = rpcRecorder(() => ({ attemptId, elapsedMs: elapsed() }), observe, statusUnconfirmed);
+  type StatusResult = Parameters<typeof recorder.signatureStatus>[0];
 
-  // Processed clears a failure streak but supplies no confirmation evidence.
-  function statusProcessed() {
+  // A response can end a transport failure streak without resolving execution.
+  function statusUnconfirmed(kind: "status_processed" | "status_indeterminate") {
     if (!canRecord()) return;
     failure = undefined;
-    capture({ kind: "status_processed", attemptId });
-  }
-
-  function signatureStatus(result: StatusResult, historySearched: boolean) {
-    if (result.value.length === 1 && result.value[0]?.confirmationStatus === "processed") {
-      statusProcessed();
-      return;
-    }
-    kit.signatureStatus(result, historySearched);
+    capture({ kind, attemptId });
   }
 
   function safelyObserve(record: () => void) {
@@ -154,12 +147,14 @@ export function createAttemptMonitor(attemptId: string, options: MonitorOptions)
       safelyObserve(() => statusLookupFailed(historySearched));
       throw error;
     }
-    safelyObserve(() => signatureStatus(result, historySearched));
+    safelyObserve(() => recorder.signatureStatus(result, historySearched));
     return result;
   }
 
   return {
-    ...kit, signatureStatus, observe, watchStatus, statusLookupFailed, statusProcessed,
+    ...recorder, observe, watchStatus, statusLookupFailed,
+    statusProcessed() { statusUnconfirmed("status_processed"); },
+    statusIndeterminate() { statusUnconfirmed("status_indeterminate"); },
     snapshot(): readonly AppLog[] { return logs.map(log => ({ ...log })); },
     get stopped() { return stopped; },
     get deliveryErrors() { return deliveryErrors; },

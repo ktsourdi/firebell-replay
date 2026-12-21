@@ -10,7 +10,8 @@ if (major < 24 || (major === 24 && minor < 2)) {
   throw new Error("Firebell verification requires Node.js 24.2 or newer.");
 }
 
-for (const dir of [".", "integration/kit"]) {
+const clients = ["integration/kit", "integration/web3"];
+for (const dir of [".", ...clients]) {
   const { devDependencies } = JSON.parse(readFileSync(join(root, dir, "package.json"), "utf8"));
   for (const name of Object.keys(devDependencies)) {
     if (!existsSync(join(root, dir, "node_modules", name, "package.json"))) {
@@ -45,7 +46,7 @@ function report(cwd, cli, sample) {
 
 console.log("Checking core tests and offline examples");
 npm("test");
-for (const file of ["replay.ts", "example-app.ts", "example-kit.ts", "example-monitor.ts"]) node(file);
+for (const file of ["replay.ts", "example-app.ts", "example-kit.ts", "example-monitor.ts", "example-web3.ts"]) node(file);
 
 console.log("Checking the portable skill against the checkout");
 node("scripts/build-skill.mjs");
@@ -67,7 +68,9 @@ npm("run", "test:schemas");
 npm("run", "test:trial");
 node("scripts/check-package.mjs");
 
-console.log("Checking the isolated Solana Kit integration");
-node("node_modules/typescript/bin/tsc", "--project", "integration/kit/tsconfig.json");
-npm("--prefix", "integration/kit", "test");
+for (const dir of clients) {
+  console.log("Checking the isolated client in " + dir);
+  node("node_modules/typescript/bin/tsc", "--project", dir + "/tsconfig.json");
+  npm("--prefix", dir, "test");
+}
 console.log("Firebell verification passed.");

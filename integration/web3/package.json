@@ -1,0 +1,12 @@
+{
+  "name": "firebell-web3-integration",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test replay.test.mts"
+  },
+  "devDependencies": {
+    "@solana/web3.js": "3.2.1",
+    "web3-v1": "npm:@solana/web3.js@1.99.0"
+  }
+}

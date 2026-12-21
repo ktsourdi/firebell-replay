@@ -110,12 +110,14 @@ omitted observation or establish whether a resend is safe.
 ## Format and limits
 
 - Use a nonempty array in arrival order. All [v1 input rows](./json-v1.md)
-  work. The generator also accepts two strictly shaped monitor inputs.
+  work. The generator also accepts three strictly shaped monitor inputs.
   `{"kind":"status_lookup_failed","attemptId":"a","elapsedMs":200,"historySearched":true}`
   records a failed request. `{"kind":"status_processed","attemptId":"a"}`
   resets a streak of failed requests without supplying confirmation evidence.
-  Both are specific to this alpha incident format. The v1 CLI and
-  `snapshot()` remain unchanged. A snapshot alone misses those two inputs.
+  Since alpha.5, `{"kind":"status_indeterminate","attemptId":"a"}` does
+  the same for a status object without a confirmation level. These markers
+  belong to the alpha incident format. The v1 CLI rejects them and
+  `snapshot()` omits them.
   A list of notices also omits quiet observations.
 - `replayIncident(rows)` returns `notices` in delivery order and `outcomes` in
   first-seen attempt order. The `at` and `evidence` indices are zero-based
