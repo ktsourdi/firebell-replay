@@ -30,3 +30,9 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run typecheck
       - run: node scripts/check-package.mjs
+      - name: Install isolated Solana Kit test dependencies
+        run: npm ci --prefix integration/kit --ignore-scripts --no-audit --no-fund
+      - name: Type-check and replay synthetic responses through Solana Kit
+        run: |
+          node node_modules/typescript/bin/tsc --project integration/kit/tsconfig.json
+          npm --prefix integration/kit test

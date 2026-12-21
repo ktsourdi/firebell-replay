@@ -10,6 +10,9 @@ It cites the observations behind each finding and suggests the next check.
 
 [Replay two swaps](https://firebell.dev/#demo) · [Investigate two incidents](https://firebell.dev/incidents/)
 
+Firebell Replay runs offline. It never requires wallet verification,
+a signature or a recovery phrase. [Report suspicious requests](./SECURITY.md).
+
 ## Run locally
 
 Use Node.js 24.2 or newer. Once you clone the repository, the examples and the
@@ -26,7 +29,8 @@ node --test *.test.ts
 
 The examples work entirely from supplied observations. They make no
 wallet or RPC calls and send no transactions or telemetry. Assign a fresh
-local attempt ID to each retry.
+local attempt ID to each retry. The optional [Kit integration tests](./docs/solana-kit.md#run-the-integration-tests)
+exercise a pinned Solana client against in-memory responses.
 
 ## What the CLI tells you
 

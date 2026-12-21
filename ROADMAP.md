@@ -12,15 +12,16 @@ attempt with fewer manual checks while staying honest about what is unknown?
   [agent skill](./.agents/skills/firebell-triage/SKILL.md) and follow the evidence back
   to the original input rows.
 - Pack a local ESM alpha with declarations and verify a clean consumer install in CI.
+- Replay synthetic responses through the [pinned Solana Kit client](./integration/kit/replay.test.mts)
+  in CI, including bigint instruction errors and late confirmation.
 
 ## Next milestones
 
 | Priority | Deliverable | How to verify it |
 | --- | --- | --- |
-| 1 | Reproducible Kit integration | Run a pinned Kit client against a local mock transport in CI. Compare normalized events with the expected reports, including bigint errors and late confirmation. |
-| 2 | Stable input and output contracts | Publish machine-readable schemas and fixtures. Reject unsupported fields consistently in the SDK and CLI. Document versioning and migration before changing the wire format. |
-| 3 | Independent developer trials | Aim for three independent Solana teams. Record setup time, correct conclusions, checks saved or added and any misleading result. Publish only consented, aggregate findings. |
-| 4 | Beta release | Reproduce the SDK install and portable skill from a clean checkout, address trial regressions, and document supported versions, upgrade steps and known limitations. |
+| 1 | Stable input and output contracts | Publish machine-readable schemas and fixtures. Reject unsupported fields consistently in the SDK and CLI. Document versioning and migration before changing the wire format. |
+| 2 | Independent developer trials | Aim for three independent Solana teams. Record setup time, correct conclusions, checks saved or added and any misleading result. Publish only consented, aggregate findings. |
+| 3 | Beta release | Reproduce the SDK install and portable skill from a clean checkout, address trial regressions, and document supported versions, upgrade steps and known limitations. |
 
 These are proposed milestones. The current examples use synthetic data.
 The recorder relies on the host app to match status lookups to each attempt.
