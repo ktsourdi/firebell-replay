@@ -12,7 +12,7 @@
       "import": "./dist/sdk.js"
     }
   },
-  "files": ["dist/*.js", "dist/*.d.ts"],
+  "files": ["dist/*.js", "dist/*.d.ts", "SECURITY.md"],
   "engines": { "node": ">=24.2.0" },
   "scripts": {
     "test": "node --test *.test.ts",
