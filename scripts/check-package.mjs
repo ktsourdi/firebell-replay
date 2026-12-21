@@ -7,11 +7,14 @@ import { join, resolve } from "node:path";
 // reliance on the checkout's source files or development dependencies.
 const cwd = mkdtempSync(join(tmpdir(), "firebell-consumer-"));
 const options = { cwd, stdio: "inherit" };
+const npm = (args, opts) => process.env.npm_execpath
+  ? execFileSync(process.execPath, [process.env.npm_execpath, ...args], opts)
+  : execFileSync("npm", args, opts);
 try {
-  execFileSync("npm", ["pack", "--pack-destination", cwd], { stdio: "inherit" });
+  npm(["pack", "--pack-destination", cwd], { stdio: "inherit" });
   const [tarball] = readdirSync(cwd);
   writeFileSync(join(cwd, "package.json"), '{"type":"module","private":true}');
-  execFileSync("npm", ["install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", "./" + tarball], options);
+  npm(["install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", "./" + tarball], options);
   writeFileSync(join(cwd, "app.ts"), `
     import { createKitAttempt, inspectAppLogs, replayReport, type ReplayReport, type AppLog, type AttemptReport } from "@ktsourdi/firebell-replay";
     import inputSchema from "@ktsourdi/firebell-replay/schemas/v1/input.json" with { type: "json" };

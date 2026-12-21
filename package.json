@@ -28,9 +28,10 @@
   },
   "scripts": {
     "test": "node --test *.test.ts trials/*.test.ts",
+    "verify": "node scripts/verify.mjs",
     "test:schemas": "node --test schemas/contract.test.mjs",
     "build:trial": "node scripts/build-trial.mjs",
-    "test:trial": "npm run build:trial && node --test trials/protocol.test.mjs trials/bundle.test.mjs",
+    "test:trial": "npm run build:trial && node --test trials/protocol.test.mjs trials/bundle.test.mjs trials/summary.test.mjs",
     "typecheck": "tsc --noEmit",
     "build": "tsc -p tsconfig.build.json",
     "prepack": "npm run build"

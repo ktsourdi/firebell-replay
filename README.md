@@ -32,6 +32,23 @@ wallet or RPC calls and send no transactions or telemetry. Assign a fresh
 local attempt ID to each retry. The optional [Kit integration tests](./docs/solana-kit.md#run-the-integration-tests)
 exercise a pinned Solana client against in-memory responses.
 
+### Verify the full checkout locally
+
+Install the pinned development dependencies once from the registry or a warm
+npm cache. Repeat the two install commands when their lockfiles change.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm ci --prefix integration/kit --ignore-scripts --no-audit --no-fund
+npm run verify
+```
+
+`npm run verify` runs offline after setup. It checks the examples, SDK,
+CLI, types, schemas, standalone skill, browser tools, a clean package
+installation and the isolated Kit integration. Run it before merging.
+The [optional GitHub check](.github/workflows/test.yml) uses the same
+command on relevant updates to the public `main` branch.
+
 ## What the CLI tells you
 
 | Synthetic attempt | Input evidence | Finding | Next check |
@@ -114,8 +131,8 @@ npm pack
 ```
 
 In another ESM project, run `npm install /path/to/ktsourdi-firebell-replay-0.1.0-alpha.2.tgz`
-and import from `"@ktsourdi/firebell-replay"`. CI also runs
-`node scripts/check-package.mjs`, which installs the tarball in a fresh
+and import from `"@ktsourdi/firebell-replay"`. Local verification runs
+`scripts/check-package.mjs`, which installs the tarball in a fresh
 temporary project and checks both types and runtime behavior.
 
 ## Read the timelines
@@ -212,7 +229,7 @@ Want to test the tool with another developer? The [paired trial guide](./trials/
 compares two synthetic cases with and without Firebell. Participants should
 start with the [task only](./trials/participant.md) to avoid seeing the answer key.
 
-For a guided browser session, build a single offline file in the checkout.
+For a guided browser session, build two standalone HTML files in the checkout.
 
 ```sh
 npm ci --ignore-scripts
@@ -223,6 +240,10 @@ Open `dist/firebell-trial.html` in a browser. The file runs the SDK locally
 on the two built-in cases, rotates their order and times each round. Participants
 need no terminal or installation. A facilitator scores the verbal answers and
 can save an anonymous CSV. Keep results private and outside the repository.
+
+Open `dist/firebell-results.html` separately to [review the browser exports](./trials/facilitator.md#review-browser-results).
+The facilitator can compare eligible pairs and save a summary without uploading
+the files. Use **Try synthetic data** to explore the report before the first session.
 
 If you find a case the replay misses, [report a synthetic case](https://github.com/ktsourdi/firebell-replay/issues/new?template=replay-case.md).
 The [roadmap](./ROADMAP.md) lists the evidence we need for the next release.

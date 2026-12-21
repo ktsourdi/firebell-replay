@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HASH'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Firebell Replay · Session results</title>
+  <style>
+    /* STYLES */
+    main { max-width:1020px }
+    #intro { margin-top:clamp(36px,8vh,92px) }
+    #intro .lead { max-width:58ch }
+    #status { font-size:14px; color:#a8320d; font-weight:550 }
+    main:has(#output:not([hidden])) #intro { margin-top:24px }
+    main:has(#output:not([hidden])) .label { display:none }
+    main:has(#output:not([hidden])) h1 { font-size:clamp(28px,3vw,40px) }
+    main:has(#output:not([hidden])) .lead { font-size:16px; max-width:none }
+    #report-title { border-top:1px solid var(--line); margin-top:20px; padding-top:18px }
+    #report-title h2 { font-size:30px }
+    #sample-flag { background:#fff0df; color:#913307; border-left:3px solid var(--accent); padding:12px 16px; max-width:none }
+    .tiles { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:20px auto }
+    .tiles .card { padding:18px }
+    .tiles strong { display:block; font-size:30px; letter-spacing:-1.3px; margin-top:6px; font-variant-numeric:tabular-nums }
+    .tiles span { font-size:14px; color:var(--muted) }
+    .pair .card { padding:24px }
+    h3 { margin:0; font-size:19px; letter-spacing:-.03em }
+    dl { margin-bottom:0 }
+    dl div { display:flex; gap:10px; align-items:baseline; justify-content:space-between; border-top:1px solid var(--line); padding:13px 0 }
+    dt { color:var(--muted); font-size:14px }
+    dd { font:600 16px var(--mono); margin:0; white-space:nowrap }
+    details { border-block:1px solid var(--line); padding:16px 0; margin-top:22px }
+    summary { cursor:pointer; font-weight:600 }
+    .actions { margin-top:20px }
+    #output { margin-top:0 }
+    @media (max-width:760px) {
+      .tiles { grid-template-columns:repeat(2,1fr) }
+      .tiles .card { padding:13px }
+      .pair { max-width:none; gap:12px }
+      .tiles strong { font-size:24px }
+      .tiles span { font-size:13px }
+      .pair .card { padding:18px }
+    }
+  </style>
+</head>
+<body>
+<!-- LICENSE -->
+<header>
+  <div class="brand">
+    <svg aria-hidden="true" width="31" height="31" viewBox="0 0 32 32">
+      <rect width="32" height="32" rx="9" fill="#f44914"/>
+      <path d="M5 17h5l4-9 4 16 4-10 2 3h3" stroke="white" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    Firebell <span>Replay</span>
+  </div>
+  <div class="offline">Offline</div>
+  <button class="link" id="clear" hidden>Clear</button>
+</header>
+<noscript>Enable JavaScript to summarize browser sessions offline.</noscript>
+<main>
+  <div id="intro">
+    <p class="label">Guided trial &nbsp;/&nbsp; Facilitator</p>
+    <h1>Review session results<span>.</span></h1>
+    <p class="lead">Choose all browser CSVs from one pilot together. Each selection replaces the last. Keep CLI trials separate.</p>
+    <div class="actions">
+      <input type="file" id="files" accept=".csv,text/csv" multiple hidden>
+      <button class="primary" id="choose">Choose CSV files <span aria-hidden="true">→</span></button>
+      <button id="sample">Try synthetic data</button>
+    </div>
+    <p class="note">Files are read locally. Nothing is uploaded or saved automatically.</p>
+    <p role="status" id="status"></p>
+  </div>
+  <section id="output" hidden>
+    <p id="sample-flag" hidden><strong>Synthetic example.</strong> These numbers are fictional. Downloads are disabled for the example.</p>
+    <div id="report-title">
+      <h2 tabindex="-1" id="heading">Session overview</h2>
+      <p class="note" id="coverage"></p>
+    </div>
+    <div id="tiles" class="tiles"></div>
+    <div class="pair">
+      <article class="card">
+        <h3>Accuracy by assignment</h3>
+        <p>Correct attempts across all sessions</p>
+        <dl id="accuracy"></dl>
+        <p class="note">Each session has two attempts per round. Unsafe claims and timeouts count by round and can overlap.</p>
+      </article>
+      <article class="card">
+        <h3>Paired comparison</h3>
+        <p>Median difference per eligible pair</p>
+        <dl id="differences"></dl>
+        <p class="note" id="meaning"></p>
+      </article>
+    </div>
+    <details>
+      <summary>Round order and limitations</summary>
+      <p id="order"></p>
+      <p id="limits"></p>
+    </details>
+    <div class="actions">
+      <button id="save" class="primary">Save aggregate summary ↓</button>
+    </div>
+    <p class="note">Keep summaries private. Share aggregates only with permission.</p>
+  </section>
+</main>
+<script>/* TRIAL */</script>
+</body>
+</html>
