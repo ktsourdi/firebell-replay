@@ -1,0 +1,11 @@
+{
+  "name": "firebell-kit-integration",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test replay.test.mts"
+  },
+  "devDependencies": {
+    "@solana/kit": "8.7.0"
+  }
+}

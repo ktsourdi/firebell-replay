@@ -8,6 +8,29 @@ offline without installing Kit. The response shapes were checked against
 transport. The recorder accepts both `number` and `bigint` for instruction
 indices and custom error codes.
 
+## Run the integration tests
+
+The [integration suite](../integration/kit/replay.test.mts) uses the actual
+Kit RPC client from the isolated [test package](../integration/kit/package.json).
+An in-memory transport returns synthetic JSON-RPC responses. It has no RPC
+endpoint or wallet. App acceptance and deadline events are supplied explicitly.
+
+Run these commands from the repository root with Node.js 24 and npm.
+Dependency installation needs access to the npm registry or a warm cache.
+The tests run offline after installation.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm ci --prefix integration/kit --ignore-scripts --no-audit --no-fund
+node node_modules/typescript/bin/tsc --project integration/kit/tsconfig.json
+npm --prefix integration/kit test
+```
+
+The suite checks that the recorder handles Kit's bigint error fields,
+preserves uncertainty after a deadline and a history miss, and distinguishes
+late success from confirmed execution errors. Kit stays out of the SDK and
+portable skill packages.
+
 ## Add observations at existing call sites
 
 Create one recorder for each attempt, including retries. Use a short local
