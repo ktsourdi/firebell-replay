@@ -1,6 +1,6 @@
 {
   "name": "@ktsourdi/firebell-replay",
-  "version": "0.1.0-alpha.1",
+  "version": "0.1.0-alpha.2",
   "description": "Replay normalized Solana transaction observations offline.",
   "private": true,
   "license": "MIT",
@@ -10,18 +10,32 @@
     ".": {
       "types": "./dist/sdk.d.ts",
       "import": "./dist/sdk.js"
-    }
+    },
+    "./schemas/v1/input.json": "./schemas/v1/input.json",
+    "./schemas/v1/output.json": "./schemas/v1/output.json"
   },
-  "files": ["dist/*.js", "dist/*.d.ts", "SECURITY.md"],
-  "engines": { "node": ">=24.2.0" },
+  "files": [
+    "dist/*.js",
+    "dist/*.d.ts",
+    "schemas/v1/*.json",
+    "examples/attempts.json",
+    "examples/report.json",
+    "docs/json-v1.md",
+    "SECURITY.md"
+  ],
+  "engines": {
+    "node": ">=24.2.0"
+  },
   "scripts": {
     "test": "node --test *.test.ts",
+    "test:schemas": "node --test schemas/contract.test.mjs",
     "typecheck": "tsc --noEmit",
     "build": "tsc -p tsconfig.build.json",
     "prepack": "npm run build"
   },
   "devDependencies": {
     "@types/node": "24.19.5",
+    "ajv": "8.20.0",
     "typescript": "6.0.3"
   }
 }

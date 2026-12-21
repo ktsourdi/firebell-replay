@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Firebell Replay v1 report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "attempts"],
+  "properties": {
+    "version": { "const": 1 },
+    "attempts": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/attempt" }
+    }
+  },
+  "$defs": {
+    "attempt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["attemptId", "code", "title", "detail", "evidence", "nextCheck"],
+      "properties": {
+        "attemptId": { "type": "string", "minLength": 1, "maxLength": 31, "not": { "pattern": "[^A-Za-z0-9_-]" } },
+        "code": { "enum": ["send_skipped", "window_closed", "confirmed", "executed_with_error", "unknown"] },
+        "title": { "type": "string", "minLength": 1 },
+        "detail": { "type": "string", "minLength": 1 },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/citation" } },
+        "nextCheck": { "type": ["string", "null"], "minLength": 1 }
+      }
+    },
+    "citation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["index", "elapsedMs", "event"],
+      "properties": {
+        "index": {
+          "description": "Zero-based position in the original input array.",
+          "type": "integer", "minimum": 0, "maximum": 9007199254740991
+        },
+        "elapsedMs": { "type": "number", "minimum": 0, "maximum": 1.7976931348623157e308 },
+        "event": {
+          "enum": [
+            "simulation_error", "simulation_succeeded", "simulation_other_error", "send_skipped",
+            "blockhash_observed", "rpc_accepted", "deadline_reached", "finalized_height",
+            "status_missing", "confirmed"
+          ]
+        }
+      }
+    }
+  }
+}
