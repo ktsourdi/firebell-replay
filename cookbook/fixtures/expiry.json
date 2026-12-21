@@ -1,0 +1,7 @@
+[
+  { "attemptId": "swap", "elapsedMs": 150, "event": "blockhash_observed", "lastValidBlockHeight": 312450 },
+  { "attemptId": "swap", "elapsedMs": 350, "event": "rpc_accepted" },
+  { "attemptId": "swap", "elapsedMs": 61920, "event": "finalized_height", "height": 312450 },
+  { "attemptId": "swap", "elapsedMs": 63000, "event": "finalized_height", "height": 312451 },
+  { "attemptId": "swap", "elapsedMs": 63100, "event": "status_missing", "historySearched": true }
+]

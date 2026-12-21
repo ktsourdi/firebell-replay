@@ -1,0 +1,5 @@
+[
+  { "attemptId": "swap", "elapsedMs": 350, "event": "rpc_accepted" },
+  { "attemptId": "swap", "elapsedMs": 5000, "event": "deadline_reached" },
+  { "attemptId": "swap", "elapsedMs": 6890, "event": "confirmed", "execution": "success" }
+]

@@ -1,0 +1,7 @@
+[
+  { "attemptId": "swap", "elapsedMs": 350, "event": "rpc_accepted" },
+  { "attemptId": "swap", "elapsedMs": 4200, "kind": "status_lookup_failed", "historySearched": true },
+  { "attemptId": "swap", "elapsedMs": 6500, "event": "status_missing", "historySearched": true },
+  { "attemptId": "swap", "elapsedMs": 8110, "event": "confirmed", "execution": "success" },
+  { "attemptId": "swap", "elapsedMs": 8630, "event": "confirmed", "execution": "error" }
+]

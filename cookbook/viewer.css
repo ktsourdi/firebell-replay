@@ -1,0 +1,119 @@
+:root {
+  --ink:#1d1d1b;
+  --muted:#64635f;
+  --line:#dfded8;
+  --accent:#f44914;
+  --rust:#ad320c;
+  --mono:ui-monospace, Menlo, Consolas, monospace;
+  color:var(--ink);
+  background:#fcfbf8;
+  font:16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+* { box-sizing:border-box }
+body,h1,h2,h3,p,ol,pre { margin:0 }
+header,main { width:min(1200px,92%); margin:auto }
+header,.brand,.intro,.bar,.controls,.kicker,.terminal,.actions,#outcomes div {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+}
+header { height:76px; border-bottom:1px solid var(--line) }
+.brand { font-size:23px; letter-spacing:-1px; font-weight:700; gap:7px }
+.brand span { color:var(--muted); font-weight:400 }
+.offline,.kicker,h3,#progress,#list span,.terminal,pre,#outcomes,.picker {
+  font:12px/1.5 var(--mono);
+}
+.offline { color:var(--muted) }
+.offline::before { content:""; display:inline-block; width:7px; height:7px; margin-right:8px; border-radius:50%; background:#328262 }
+.intro { padding:37px 0 34px }
+h1 { font-size:clamp(34px,4.2vw,56px); letter-spacing:-.043em; line-height:1.04 }
+.intro p { margin-top:11px; color:var(--muted) }
+.pulse { width:22%; margin-right:4px }
+.workspace { display:grid; grid-template-columns:244px minmax(0,1fr); gap:28px; align-items:start }
+button,select,summary { font:inherit; color:inherit; cursor:pointer }
+button { border:0; background:none; padding:0 }
+button:focus-visible,select:focus-visible,summary:focus-visible,pre:focus-visible {
+  outline:3px solid #269ddb; outline-offset:3px;
+}
+#list { border-top:1px solid var(--line) }
+#list button { display:flex; align-items:center; text-align:left; font-size:15px; width:100%; padding:19px 12px; border-bottom:1px solid var(--line); gap:16px }
+#list strong { font-weight:550; letter-spacing:-.02em }
+#list span { color:var(--muted) }
+#list button[aria-pressed=true] { background:#ffede5; box-shadow:inset 3px 0 var(--accent) }
+#list button[aria-pressed=true] span { color:var(--rust) }
+#list button:hover,.trace li button:hover { background:#f6f2ec }
+.picker { display:none }
+article { min-width:0; border:1px solid var(--line); border-radius:18px; background:white; padding:28px 30px 0 }
+.kicker,h3,#progress { text-transform:uppercase; font-weight:550; letter-spacing:.075em; color:var(--muted) }
+#case { color:var(--rust) }
+h2 { font-size:clamp(24px,2.4vw,32px); line-height:1.13; letter-spacing:-.04em; max-width:32ch; margin:13px 0 25px }
+.body { display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,1fr); gap:25px; align-items:stretch }
+.trace { min-width:0; display:flex; flex-direction:column; padding-top:3px }
+ol { list-style:none; padding:0; margin:10px 0 19px; border-top:1px solid var(--line) }
+li { border-bottom:1px solid var(--line) }
+li button { display:grid; width:100%; grid-template-columns:32px minmax(0,1fr); text-align:left; align-items:center; padding:9px 10px; font:12px/1.45 var(--mono); overflow-wrap:anywhere; color:var(--muted) }
+li b { font-weight:500; grid-row:1 / 3; align-self:start }
+li strong,li small { grid-column:2 }
+li strong { color:var(--ink); font-size:13px; font-weight:550 }
+li small { font-size:11px }
+li button[aria-current=step] { background:#fff4ef }
+li button[aria-current=step] b { color:var(--rust); font-weight:700 }
+.hidden-row { font-size:13px; color:var(--muted); padding:14px 0 14px 42px; border-bottom-style:dashed }
+.controls { margin-top:auto }
+.controls button,.actions button,.terminal button { font:600 14px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; border-radius:8px; padding:12px 17px; border:1px solid var(--line) }
+button:disabled { opacity:.45; cursor:default }
+button:not(:disabled):hover { border-color:#93928b }
+#next { background:var(--accent); color:#1e0a01; border:1px solid #eb430f; min-width:135px }
+#next:hover { background:#ff652f }
+#answer { color:white; background:#212220; padding:24px; border-radius:13px; overflow-wrap:anywhere }
+#answer h3 { color:#bdbfb9 }
+#finding { font-size:clamp(19px,1.6vw,23px); line-height:1.26; font-weight:550; letter-spacing:-.027em; margin:12px 0 18px }
+#outcomes div { justify-content:flex-start; flex-wrap:wrap; gap:5px 10px; color:#d5d5cf; margin:5px 0 }
+#outcomes strong { font-weight:500; color:white; padding:2px 6px; border-radius:4px; background:#393a37 }
+#outcomes div span:last-child { margin-left:auto }
+#outcomes small { display:block; font-size:12px; color:#ffab87; margin-top:9px }
+.follow { margin-top:22px; border-top:1px solid #464743; padding-top:18px }
+.follow h3 { color:#ffab87 }
+#advice { font-size:15px; color:#f1f0eb; margin-top:7px }
+.terminal { margin:24px 0 0; background:#f6f5f2; border-radius:8px; padding:8px 10px 8px 16px }
+code { font:13px/1.5 var(--mono); overflow-wrap:anywhere }
+.terminal button { padding:7px 12px; font-size:12px; background:white }
+details { margin:10px 0 0; font-size:14px }
+summary { padding:12px 0 19px; font-weight:550 }
+details p,footer { color:var(--muted) }
+.actions { justify-content:flex-start; margin:14px 0 }
+pre { white-space:pre-wrap; overflow-wrap:anywhere; background:#f6f5f2; padding:16px; border-radius:10px; margin-bottom:22px }
+footer { margin:23px 0 35px; font-size:13px; text-align:right }
+@media(max-width:1050px) {
+  .workspace { grid-template-columns:205px minmax(0,1fr); gap:16px }
+  #list button { padding:17px 9px; gap:9px; font-size:14px }
+  article { padding:22px 21px 0 }
+  .body { gap:16px }
+  #answer { padding:19px }
+}
+@media(max-width:940px) {
+  .workspace { display:block }
+  #list { display:none }
+  .picker { display:block; margin-bottom:16px; color:var(--muted) }
+  select { display:block; font:600 16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:var(--ink); background:white; border:1px solid var(--line); border-radius:9px; padding:12px; margin-top:5px; width:100% }
+  .intro { padding:24px 0 20px }
+  footer { text-align:left }
+}
+@media(max-width:670px) {
+  header { height:59px }
+  .brand { font-size:20px }
+  .pulse { display:none }
+  .intro p { font-size:14px; margin-top:7px }
+  .body { grid-template-columns:100%; gap:20px }
+  .trace { padding:0 }
+  article { padding:20px 15px 0; border-radius:14px }
+  h2 { font-size:23px; margin:10px 0 21px }
+  #answer { padding:17px }
+  #finding { margin:8px 0 13px }
+  .follow { margin-top:14px; padding-top:13px }
+  .terminal { margin-top:18px; padding-left:10px }
+  code { font-size:12px }
+  .actions button,.controls button { padding:12px }
+  .controls { gap:6px }
+  #next { min-width:0 }
+  .actions { flex-wrap:wrap }
+}

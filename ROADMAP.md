@@ -6,6 +6,9 @@ attempt with fewer manual checks while staying honest about what is unknown?
 ## Available today
 
 - Replay synthetic wallet, simulation, submission, expiry and confirmation scenarios offline.
+- Explore the [Incident Cookbook](./cookbook/README.md) in the terminal or
+  an offline browser. Pause at a specific observation, inspect the evidence
+  and test how a later result changes the app's decision.
 - [Monitor individual attempts](./docs/monitor.md) as app events arrive.
   Route changes to an existing logger or span, with failed lookups kept
   separate from successful searches that return no status.
@@ -34,7 +37,7 @@ attempt with fewer manual checks while staying honest about what is unknown?
 | Priority | Deliverable | How to verify it |
 | --- | --- | --- |
 | 1 | Independent developer trials | Aim for three independent Solana teams. Measure the cost of connecting existing events separately from time spent on a second incident. Record wrong conclusions and extra checks. Share only consented aggregates. |
-| 2 | Incident cookbook | Pair each reported pattern with a sanitized or synthetic fixture, a replay command, a conservative next check and a test of the app's decision. |
+| 2 | Validate the cookbook | Ask an independent developer to reproduce a case and add an assertion for their app. Record missing observations and turn consented patterns into synthetic fixtures. |
 | 3 | Beta release | Reproduce the SDK install and portable skill from a clean checkout, address trial regressions, and document supported versions, upgrade steps and known limitations. |
 
 These are proposed milestones. The current examples use synthetic data.

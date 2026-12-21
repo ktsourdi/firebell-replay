@@ -35,6 +35,7 @@
     "test": "node --test \"*.test.{ts,mjs}\" \"trials/*.test.ts\"",
     "verify": "node scripts/verify.mjs",
     "test:schemas": "node --test schemas/contract.test.mjs",
+    "build:cookbook": "node scripts/build-cookbook.mjs",
     "build:trial": "node scripts/build-trial.mjs",
     "test:trial": "npm run build:trial && node --test trials/protocol.test.mjs trials/bundle.test.mjs trials/summary.test.mjs",
     "typecheck": "tsc --noEmit",

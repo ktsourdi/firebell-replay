@@ -46,6 +46,8 @@ function report(cwd, cli, sample) {
 
 console.log("Checking core tests and offline examples");
 npm("test");
+console.log("Building the offline incident cookbook");
+node("scripts/build-cookbook.mjs");
 for (const file of ["replay.ts", "example-app.ts", "example-kit.ts", "example-monitor.ts", "example-web3.ts"]) node(file);
 
 console.log("Checking the portable skill against the checkout");

@@ -9,7 +9,7 @@ backend observes a deadline or [turn a capture into a regression test](./docs/re
 
 **Alpha** · MIT · Zero runtime dependencies · [Solana Kit](./docs/solana-kit.md) · [web3.js](./docs/web3.md) · [Agent skill](#use-the-agent-skill) · [Roadmap](./ROADMAP.md)
 
-[Replay two swaps](https://firebell.dev/#demo) · [Investigate two incidents](https://firebell.dev/incidents/)
+[Incident Cookbook](./cookbook/README.md) · [Replay two swaps](https://firebell.dev/#demo) · [Investigate two incidents](https://firebell.dev/incidents/)
 
 Firebell Replay runs offline. It never requires wallet verification,
 a signature or a recovery phrase. [Report suspicious requests](./SECURITY.md).
@@ -22,6 +22,7 @@ with no package installation.
 ```sh
 git clone https://github.com/ktsourdi/firebell-replay.git
 cd firebell-replay
+node cookbook.ts
 node cli.ts < examples/attempts.json
 node example-monitor.ts
 node example-kit.ts
@@ -33,6 +34,25 @@ node --test *.test.ts trials/*.test.ts
 The examples work entirely from supplied observations. They make no
 wallet or RPC calls and send no transactions or telemetry. Assign a fresh
 local attempt ID to each retry.
+
+### Incident Cookbook
+
+What would you show a user if a retry confirmed first? Compare these two
+views of the same synthetic action.
+
+```sh
+node cookbook.ts retry --at 3
+node cookbook.ts retry
+```
+
+At row 3, only B has confirmed. Row 4 adds a late confirmation for A.
+Check both effects against the order before fulfilling it again.
+
+The [six recipes](./cookbook/README.md) cover timeouts, retries, simulation
+errors, blockhash expiry, conflicting RPC results and wallet rejection.
+Each has a fixture, an executable test and a next check. Run
+`node scripts/build-cookbook.mjs` and open `dist/firebell-cookbook.html`
+to explore the same cases offline and save the examples.
 
 ### Turn an incident into a regression test
 
