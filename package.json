@@ -1,11 +1,12 @@
 {
   "name": "@ktsourdi/firebell-replay",
-  "version": "0.1.0-alpha.3",
+  "version": "0.1.0-alpha.4",
   "description": "Replay normalized Solana transaction observations offline.",
   "private": true,
   "license": "MIT",
   "type": "module",
   "repository": "github:ktsourdi/firebell-replay",
+  "bin": { "firebell-regression": "dist/regression.js" },
   "exports": {
     ".": {
       "types": "./dist/sdk.d.ts",
@@ -20,15 +21,17 @@
     "schemas/v1/*.json",
     "examples/attempts.json",
     "examples/report.json",
+    "examples/incident.json",
     "docs/json-v1.md",
     "docs/monitor.md",
+    "docs/regression.md",
     "SECURITY.md"
   ],
   "engines": {
     "node": ">=24.2.0"
   },
   "scripts": {
-    "test": "node --test *.test.ts trials/*.test.ts",
+    "test": "node --test \"*.test.{ts,mjs}\" \"trials/*.test.ts\"",
     "verify": "node scripts/verify.mjs",
     "test:schemas": "node --test schemas/contract.test.mjs",
     "build:trial": "node scripts/build-trial.mjs",

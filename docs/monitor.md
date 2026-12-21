@@ -19,8 +19,8 @@ is synthetic. It produces four notices in arrival order.
 
 The example exports two separate streams of information. The callback
 includes lookup failures. The optional [v1 snapshot](./json-v1.md) contains
-only validated replay events. Save the failure notice separately if you
-need it later.
+only validated replay events. Use [`onObservation`](./regression.md#capture-an-incident)
+to keep a replayable input sequence that includes transport failures.
 
 ## Connect an existing Solana Kit client
 
@@ -127,7 +127,7 @@ you want to capture, or route later notices to a logger.
   `capacity_reached` once. The monitor then stops collecting and `stopped`
   is true. Treat the snapshot as incomplete. Discard the monitor when the
   app finishes tracking that attempt.
-- The handler is called synchronously. Keep it short. Returned promises
+- Both handlers are called synchronously. Keep them short. Returned promises
   are not awaited. A throw or rejected delivery increments `deliveryErrors`.
   If recording a watched result fails, `observationErrors` increments and
   the original RPC outcome passes through. There is no queue or redelivery.

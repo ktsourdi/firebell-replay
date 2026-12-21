@@ -9,6 +9,9 @@ attempt with fewer manual checks while staying honest about what is unknown?
 - [Monitor individual attempts](./docs/monitor.md) as app events arrive.
   Route changes to an existing logger or span, with failed lookups kept
   separate from successful searches that return no status.
+- [Generate a Node regression test](./docs/regression.md) from normalized
+  observations. Check intermediate notices, cited rows and final outcomes
+  across retries, including failed lookups, history misses and late confirmations.
 - Record a recent-blockhash attempt at [Solana Kit call sites](./docs/solana-kit.md)
   and inspect it with the [TypeScript SDK](./sdk.ts).
 - Run the [same sample](./examples/attempts.json) through the CLI or the
@@ -30,7 +33,7 @@ attempt with fewer manual checks while staying honest about what is unknown?
 | Priority | Deliverable | How to verify it |
 | --- | --- | --- |
 | 1 | Independent developer trials | Aim for three independent Solana teams. Measure the cost of connecting existing events separately from time spent on a second incident. Record wrong conclusions and extra checks. Share only consented aggregates. |
-| 2 | Reusable regression cases | Turn a sanitized incident into a runnable test with explicit expected outcomes. Verify transport failures, missing statuses and late confirmations separately. |
+| 2 | Application examples | Reproduce an ambiguous attempt in a second client adapter and exercise a host application's decision at the deadline and after reconciliation. |
 | 3 | Beta release | Reproduce the SDK install and portable skill from a clean checkout, address trial regressions, and document supported versions, upgrade steps and known limitations. |
 
 These are proposed milestones. The current examples use synthetic data.

@@ -4,8 +4,8 @@
 
 Did the Solana swap fail, or did your app stop waiting? Firebell Replay is
 a TypeScript SDK for diagnosing one transaction attempt at a time. Replay a
-saved incident offline or [get automatic notices](./docs/monitor.md) as your
-backend observes a deadline, an RPC lookup failure or a late confirmation.
+saved incident offline, [get automatic notices](./docs/monitor.md) as your
+backend observes a deadline or [turn a capture into a regression test](./docs/regression.md).
 
 **Alpha** · MIT · Zero runtime dependencies · [Solana Kit guide](./docs/solana-kit.md) · [Agent skill](#use-the-agent-skill) · [Roadmap](./ROADMAP.md)
 
@@ -32,6 +32,22 @@ node --test *.test.ts trials/*.test.ts
 The examples work entirely from supplied observations. They make no
 wallet or RPC calls and send no transactions or telemetry. Assign a fresh
 local attempt ID to each retry.
+
+### Turn an incident into a regression test
+
+Both attempts eventually confirmed. Did the backend distinguish the earlier
+RPC failure from a successful history lookup with no result?
+
+```sh
+node example-monitor.ts --incident | node regression.ts retry.test.mjs
+node --test retry.test.mjs
+```
+
+The generated file checks six notices, their evidence and both final outcomes
+against the current SDK. A lost intermediate notice fails the test even when
+both final outcomes stay the same. Review the saved expectations before you
+commit them. The generator replaces attempt IDs and refuses to overwrite a file.
+[Capture your own case or test an application policy](./docs/regression.md).
 
 ### Get a diagnosis as the backend runs
 
@@ -177,7 +193,7 @@ npm run test:schemas
 npm pack
 ```
 
-In another ESM project, run `npm install /path/to/ktsourdi-firebell-replay-0.1.0-alpha.3.tgz`
+In another ESM project, run `npm install /path/to/ktsourdi-firebell-replay-0.1.0-alpha.4.tgz`
 and import from `"@ktsourdi/firebell-replay"`. Local verification runs
 `scripts/check-package.mjs`, which installs the tarball in a fresh
 temporary project and checks both types and runtime behavior.

@@ -10,8 +10,15 @@ export type MonitorNotice =
   | { kind: "status_lookup_failed"; attemptId: string; elapsedMs: number; historySearched: boolean }
   | { kind: "capacity_reached"; attemptId: string; maxEvents: number };
 
+/** Inputs for reproducing a monitor session. Only AppLog records belong in v1. */
+export type IncidentRow =
+  | AppLog
+  | Extract<MonitorNotice, { kind: "status_lookup_failed" }>
+  | { kind: "status_processed"; attemptId: string };
+
 export type MonitorOptions = {
   onNotice: (notice: MonitorNotice) => unknown;
+  onObservation?: (row: IncidentRow) => unknown;
   maxEvents?: number;
   now?: () => number;
 };
@@ -30,8 +37,11 @@ function triggerFor(report: AttemptReport, conflict: boolean, timedOut: boolean)
 /** One bounded, in-memory observer per submission attempt. No polling or network calls. */
 export function createAttemptMonitor(attemptId: string, options: MonitorOptions) {
   if (!isAttemptId(attemptId)) throw new TypeError("Invalid attempt ID.");
-  const { onNotice, maxEvents = 128, now = () => performance.now() } = options;
+  const { onNotice, onObservation, maxEvents = 128, now = () => performance.now() } = options;
   if (typeof onNotice !== "function") throw new TypeError("Expected a notice handler.");
+  if (onObservation !== undefined && typeof onObservation !== "function") {
+    throw new TypeError("Expected an observation handler.");
+  }
   if (!Number.isSafeInteger(maxEvents) || maxEvents < 1) throw new RangeError("Invalid event limit.");
   const start = now();
   const elapsed = () => now() - start;
@@ -42,19 +52,36 @@ export function createAttemptMonitor(attemptId: string, options: MonitorOptions)
   let failure: { elapsedMs: number; historySearched: boolean } | undefined;
   let deliveryErrors = 0;
   let observationErrors = 0;
+  let capturing = false;
 
   // A broken logging sink must never mask a transaction result or RPC error.
-  function emit(notice: MonitorNotice) {
+  function deliver<T>(handler: (value: T) => unknown, value: T) {
     try {
-      const result = onNotice(notice);
+      const result = handler(value);
       if (result != null) void Promise.resolve(result).catch(() => { deliveryErrors++; });
     } catch {
       deliveryErrors++;
     }
   }
 
+  function emit(notice: MonitorNotice) {
+    deliver(onNotice, notice);
+  }
+
+  // A capture callback must not feed another event into this unfinished step.
+  function capture(row: IncidentRow) {
+    if (!onObservation) return;
+    capturing = true;
+    try { deliver(onObservation, { ...row }); } finally { capturing = false; }
+  }
+
+  function canRecord() {
+    if (capturing) throw new Error("Cannot record during observation capture.");
+    return !stopped;
+  }
+
   function observe(input: AppLog) {
-    if (stopped) return false;
+    if (!canRecord()) return false;
     const row = { ...input };
     if (Object.getOwnPropertySymbols(row).length) throw new TypeError("Invalid app log.");
     parseAppLogs([row]);
@@ -67,6 +94,7 @@ export function createAttemptMonitor(attemptId: string, options: MonitorOptions)
     }
 
     logs.push(row);
+    capture(row);
     if (row.event === "deadline_reached") timedOut = true;
     if ((row.event === "status_missing" || row.event === "confirmed") &&
         failure && row.elapsedMs >= failure.elapsedMs) failure = undefined;
@@ -83,10 +111,11 @@ export function createAttemptMonitor(attemptId: string, options: MonitorOptions)
   }
 
   function statusLookupFailed(historySearched: boolean, elapsedMs = elapsed()) {
-    if (stopped) return;
+    if (!canRecord()) return;
     if (typeof historySearched !== "boolean" || !Number.isFinite(elapsedMs) || elapsedMs < 0) {
       throw new TypeError("Invalid lookup observation.");
     }
+    capture({ kind: "status_lookup_failed", attemptId, elapsedMs, historySearched });
     if (failure && elapsedMs < failure.elapsedMs) return;
     const repeated = failure?.historySearched === historySearched;
     failure = { historySearched, elapsedMs };
@@ -96,9 +125,17 @@ export function createAttemptMonitor(attemptId: string, options: MonitorOptions)
   const kit = kitRecorder(() => ({ attemptId, elapsedMs: elapsed() }), observe);
   type StatusResult = Parameters<typeof kit.signatureStatus>[0];
 
+  // Processed clears a failure streak but supplies no confirmation evidence.
+  function statusProcessed() {
+    if (!canRecord()) return;
+    failure = undefined;
+    capture({ kind: "status_processed", attemptId });
+  }
+
   function signatureStatus(result: StatusResult, historySearched: boolean) {
     if (result.value.length === 1 && result.value[0]?.confirmationStatus === "processed") {
-      failure = undefined;
+      statusProcessed();
+      return;
     }
     kit.signatureStatus(result, historySearched);
   }
@@ -122,7 +159,7 @@ export function createAttemptMonitor(attemptId: string, options: MonitorOptions)
   }
 
   return {
-    ...kit, signatureStatus, observe, watchStatus, statusLookupFailed,
+    ...kit, signatureStatus, observe, watchStatus, statusLookupFailed, statusProcessed,
     snapshot(): readonly AppLog[] { return logs.map(log => ({ ...log })); },
     get stopped() { return stopped; },
     get deliveryErrors() { return deliveryErrors; },

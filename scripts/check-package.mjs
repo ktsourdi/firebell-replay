@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -18,6 +18,7 @@ try {
   writeFileSync(join(cwd, "app.ts"), `
     import { createKitAttempt, inspectAppLogs, replayReport, type ReplayReport, type AppLog, type AttemptReport } from "@ktsourdi/firebell-replay";
     import { createAttemptMonitor, toSpanEvent, type MonitorNotice } from "@ktsourdi/firebell-replay";
+    import { replayIncident, generateRegressionTest, type IncidentRow } from "@ktsourdi/firebell-replay";
     import inputSchema from "@ktsourdi/firebell-replay/schemas/v1/input.json" with { type: "json" };
     import outputSchema from "@ktsourdi/firebell-replay/schemas/v1/output.json" with { type: "json" };
     const attempt = createKitAttempt("a");
@@ -29,11 +30,14 @@ try {
     if (inputSchema.type !== "array" || outputSchema.properties.version.const !== result.version ||
         result.attempts[0].code !== report.code) throw Error("Invalid v1 package");
     const notices: MonitorNotice[] = [];
-    const monitor = createAttemptMonitor("demo", { onNotice: n => notices.push(n) });
+    const rows: IncidentRow[] = [];
+    const monitor = createAttemptMonitor("demo", { onNotice: n => notices.push(n), onObservation: r => rows.push(r) });
     monitor.rpcAccepted();
     monitor.deadlineReached();
     if (notices.length !== 1 || toSpanEvent(notices[0]).attributes["firebell.code"] !== "unknown")
       throw Error("Missing monitor notice");
+    if (replayIncident(rows).notices[0].trigger !== "deadline_reached" ||
+        !generateRegressionTest(rows).includes("@ktsourdi/firebell-replay")) throw Error("Regression API missing");
     if (false) {
       // @ts-expect-error SDK status properties are read-only
       monitor.stopped = true;
@@ -44,6 +48,13 @@ try {
   execFileSync(process.execPath, [resolve("node_modules/typescript/bin/tsc"), "--noEmit",
     "--module", "nodenext", "--target", "es2023", "--strict", "app.ts"], options);
   execFileSync(process.execPath, ["app.ts"], options);
+  const sdk = join(cwd, "node_modules/@ktsourdi/firebell-replay");
+  const bin = process.platform === "win32" ? [process.execPath, join(sdk, "dist/regression.js")]
+    : [join(cwd, "node_modules/.bin/firebell-regression")];
+  execFileSync(bin[0], [...bin.slice(1), "retry.test.mjs"], {
+    cwd, input: readFileSync(join(sdk, "examples/incident.json")), stdio: ["pipe", "inherit", "inherit"],
+  });
+  execFileSync(process.execPath, ["--test", "retry.test.mjs"], options);
 } finally {
   rmSync(cwd, { recursive: true, force: true });
 }

@@ -1,0 +1,13 @@
+[
+  {"attemptId": "A", "elapsedMs": 80, "event": "blockhash_observed", "lastValidBlockHeight": 802100},
+  {"attemptId": "A", "elapsedMs": 260, "event": "rpc_accepted"},
+  {"attemptId": "A", "elapsedMs": 5100, "event": "deadline_reached"},
+  {"attemptId": "B", "elapsedMs": 110, "event": "blockhash_observed", "lastValidBlockHeight": 802114},
+  {"attemptId": "B", "elapsedMs": 300, "event": "rpc_accepted"},
+  {"attemptId": "B", "elapsedMs": 1550, "event": "confirmed", "execution": "success"},
+  {"attemptId": "A", "elapsedMs": 64400, "event": "finalized_height", "height": 802101},
+  {"attemptId": "A", "elapsedMs": 48500, "event": "status_missing", "historySearched": true},
+  {"kind": "status_lookup_failed", "attemptId": "A", "elapsedMs": 65000, "historySearched": true},
+  {"attemptId": "A", "elapsedMs": 66200, "event": "status_missing", "historySearched": true},
+  {"attemptId": "A", "elapsedMs": 68000, "event": "confirmed", "execution": "success"}
+]
