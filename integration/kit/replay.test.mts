@@ -4,9 +4,10 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   createSolanaRpcFromTransport,
+  isJsonRpcPayload,
   type Base64EncodedWireTransaction,
 } from "@solana/kit";
-import { createKitAttempt, inspectAppLogs } from "../../sdk.ts";
+import { createAttemptMonitor, createKitAttempt, inspectAppLogs, type MonitorNotice } from "../../sdk.ts";
 import { history, mockRpc, placeholder, response } from "./mock-rpc.mts";
 
 test("Kit decodes a simulation error and only the app decides to skip sending", async () => {
@@ -147,4 +148,37 @@ test("the offline export rejects unsupported arguments without echoing them", ()
   assert.equal(result.stdout, "");
   assert.match(result.stderr, /Usage/);
   assert.doesNotMatch(result.stderr, /private-value/);
+});
+
+test("the monitor preserves Kit lookups and reports a failure separately from late confirmation", async () => {
+  const failure = new Error(`private transport error for ${placeholder}`);
+  let calls = 0;
+  const rpc = createSolanaRpcFromTransport(async <T,>({ payload }: { payload: unknown }) => {
+    assert.ok(isJsonRpcPayload(payload) && "id" in payload);
+    if (++calls === 1) throw failure;
+    const result = response([{ confirmationStatus: "confirmed", err: null, slot: 99 }]);
+    return { id: payload.id, jsonrpc: "2.0", result } as T;
+  });
+  const lookup = () => rpc.getSignatureStatuses([placeholder], history).send();
+  const notices: MonitorNotice[] = [];
+  const attempt = createAttemptMonitor("swap", { now: () => 0, onNotice: event => { notices.push(event); } });
+  attempt.rpcAccepted();
+  assert.equal(notices.length, 0);
+  attempt.deadlineReached();
+  const before = attempt.snapshot();
+  assert.deepEqual(notices, [{ kind: "diagnosis", trigger: "deadline_reached", report: inspectAppLogs(before)[0] }]);
+  await assert.rejects(attempt.watchStatus(lookup(), true), error => error === failure);
+  assert.equal(calls, 1);
+  assert.deepEqual(attempt.snapshot(), before);
+  assert.deepEqual(notices.slice(1), [
+    { kind: "status_lookup_failed", attemptId: "swap", elapsedMs: 0, historySearched: true },
+  ]);
+
+  const later = lookup();
+  assert.equal(await attempt.watchStatus(later, true), await later);
+  assert.equal(calls, 2);
+  const [report] = inspectAppLogs(attempt.snapshot());
+  assert.equal(report.code, "confirmed");
+  assert.deepEqual(notices.slice(2), [{ kind: "diagnosis", trigger: "confirmed", report }]);
+  assert.doesNotMatch(JSON.stringify(notices), /private transport error|1{64}/);
 });

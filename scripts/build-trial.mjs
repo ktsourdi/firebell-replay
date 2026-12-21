@@ -43,7 +43,7 @@ ${read("trials/" + page + ".js")}
 
 const cases = { A: JSON.parse(read("trials/a.json")), B: JSON.parse(read("trials/b.json")) };
 const protocol = "trials/protocol.mjs";
-build("firebell-trial.html", "browser", ["evidence.ts", "app-logs.ts", "kit.ts", "sdk.ts", protocol],
+build("firebell-trial.html", "browser", ["evidence.ts", "app-logs.ts", "kit.ts", "monitor.ts", "sdk.ts", protocol],
   `const { replayReport } = modules["./sdk.ts"];
 const { roundsFor, toCsv } = modules["./protocol.mjs"];
 const cases = ${JSON.stringify(cases).replaceAll("<", "\\u003c")};`);

@@ -48,7 +48,7 @@ console.log("Checking core tests and offline examples");
 const tests = [".", "trials"].flatMap(dir => readdirSync(join(root, dir))
   .filter(name => name.endsWith(".test.ts")).sort().map(name => join(dir, name)));
 node("--test", ...tests);
-for (const file of ["replay.ts", "example-app.ts", "example-kit.ts"]) node(file);
+for (const file of ["replay.ts", "example-app.ts", "example-kit.ts", "example-monitor.ts"]) node(file);
 
 console.log("Checking the portable skill against the checkout");
 node("scripts/build-skill.mjs");

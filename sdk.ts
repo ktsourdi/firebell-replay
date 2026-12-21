@@ -2,6 +2,7 @@
 import { inspectAppLogs, type AttemptReport } from "./app-logs.ts";
 
 export { createKitAttempt } from "./kit.ts";
+export { createAttemptMonitor, toSpanEvent, type MonitorNotice, type MonitorOptions } from "./monitor.ts";
 export { diagnoseAppLogs, parseAppLogs, type AppLog } from "./app-logs.ts";
 export { inspectAppLogs, type AttemptReport };
 export type { Diagnosis } from "./evidence.ts";
