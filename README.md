@@ -212,6 +212,18 @@ Want to test the tool with another developer? The [paired trial guide](./trials/
 compares two synthetic cases with and without Firebell. Participants should
 start with the [task only](./trials/participant.md) to avoid seeing the answer key.
 
+For a guided browser session, build a single offline file in the checkout.
+
+```sh
+npm ci --ignore-scripts
+npm run build:trial
+```
+
+Open `dist/firebell-trial.html` in a browser. The file runs the SDK locally
+on the two built-in cases, rotates their order and times each round. Participants
+need no terminal or installation. A facilitator scores the verbal answers and
+can save an anonymous CSV. Keep results private and outside the repository.
+
 If you find a case the replay misses, [report a synthetic case](https://github.com/ktsourdi/firebell-replay/issues/new?template=replay-case.md).
 The [roadmap](./ROADMAP.md) lists the evidence we need for the next release.
 Keep wallet addresses, signatures, private logs and credentials out of examples.

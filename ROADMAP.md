@@ -16,6 +16,8 @@ attempt with fewer manual checks while staying honest about what is unknown?
   in CI, including bigint instruction errors and late confirmation.
 - Validate the [v1 JSON format](./docs/json-v1.md) using the bundled input and output schemas.
   The CLI, SDK and portable agent skill share one report implementation.
+- Build a [guided browser trial](./trials/facilitator.md#browser-sessions)
+  as one offline HTML file with the SDK and two synthetic cases.
 
 ## Next milestones
 
@@ -46,4 +48,4 @@ identify the missing observation before expanding the feature set.
 [Share a synthetic replay case](https://github.com/ktsourdi/firebell-replay/issues/new?template=replay-case.md)
 or contribute a regression test. Start with `node --test *.test.ts trials/*.test.ts` on Node.js
 24.2+. For SDK changes also run `npm ci --ignore-scripts`, `npm run typecheck`,
-`npm run test:schemas` and `node scripts/check-package.mjs`.
+`npm run test:schemas`, `npm run test:trial` and `node scripts/check-package.mjs`.

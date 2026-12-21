@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HASH'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Firebell Replay · Guided developer trial</title>
+  <style>/* STYLES */</style>
+</head>
+<body>
+<!-- LICENSE -->
+<header>
+  <div class="brand">
+    <svg aria-hidden="true" width="31" height="31" viewBox="0 0 32 32">
+      <rect width="32" height="32" rx="9" fill="#f44914"/>
+      <path d="M5 17h5l4-9 4 16 4-10 2 3h3" stroke="white" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    Firebell <span>Replay</span>
+  </div>
+  <div class="offline">Offline</div>
+  <button class="link" id="clear" hidden>Reset</button>
+</header>
+<noscript>Enable JavaScript to run this offline trial.</noscript>
+<main>
+  <section id="setup" class="split">
+    <div>
+      <p class="label">Solana &nbsp;/&nbsp; Guided trial</p>
+      <h1>Investigate<br>two swaps<span>.</span></h1>
+      <p class="lead">Compare how you interpret app events on your own and with Firebell Replay.</p>
+      <svg class="trace" viewBox="0 0 500 112" fill="none" aria-hidden="true">
+        <defs>
+          <pattern id="grid" width="15" height="15" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#d9d6ce"/></pattern>
+          <linearGradient id="fade"><stop stop-color="#f44914" stop-opacity=".04"/><stop offset=".48" stop-color="#f44914"/><stop offset="1" stop-color="#f44914" stop-opacity=".25"/></linearGradient>
+        </defs>
+        <rect width="500" height="112" fill="url(#grid)"/>
+        <g stroke="url(#fade)" stroke-width="2">
+          <path d="M0 72 H88 C125 72 106 18 153 18 H215 C265 18 236 89 290 89 H324 C380 89 352 39 403 39 H500"/>
+          <path opacity=".6" d="M0 45 H101 C140 45 136 89 170 89 H205 C241 89 239 34 281 34 H324 C362 34 365 71 404 71 H500" stroke-dasharray="4 4"/>
+        </g>
+        <g stroke="#f44914" stroke-width="2.5" fill="#fcfbf8"><circle cx="153" cy="18" r="5"/><circle cx="281" cy="34" r="5"/><circle cx="324" cy="89" r="5"/><circle cx="403" cy="39" r="5"/></g>
+      </svg>
+      <p class="meta">2 rounds &nbsp; / &nbsp; 3 min each &nbsp; / &nbsp; Synthetic data</p>
+    </div>
+    <form class="card" id="enroll" autocomplete="off">
+      <h2>Session setup</h2>
+      <p>Facilitator, use the next session number to rotate the order of the cases.</p>
+      <label>Session number<input type="number" inputmode="numeric" name="session" min="1" max="9999" value="1" required></label>
+      <label class="consent"><input type="checkbox" required> The participant agrees to anonymous timing, check counts and scoring.</label>
+      <button type="submit" class="primary">Open briefing <span aria-hidden="true">→</span></button>
+      <p class="note">No accounts, uploads or audio recording. Metrics stay in this tab. You choose whether to save a copy.</p>
+    </form>
+  </section>
+  <section id="brief" class="narrow" hidden>
+    <p class="label" id="round-label"></p>
+    <p id="first-timeout" hidden>Time ran out in the first round.</p>
+    <h1>Explain both attempts<span>.</span></h1>
+    <p class="lead">The app stopped waiting for two independent swaps. Each attempt has its own recent blockhash and elapsed clock. The events are interleaved.</p>
+    <ol>
+      <li>Explain blockhash validity and execution for each attempt.</li>
+      <li>Cite the supporting values or row numbers.</li>
+      <li>Describe your next check and why you would make it.</li>
+    </ol>
+    <p id="method"></p>
+    <p>Think aloud. Give one verbal answer covering both attempts, then finish the round. Stay offline and use only the tools shown here.</p>
+    <button class="primary" id="begin">Start round <span aria-hidden="true">→</span></button>
+    <p class="note">The three-minute timer starts when the events appear.</p>
+  </section>
+  <section id="live" hidden>
+    <div class="bar">
+      <h1 id="case"></h1>
+      <time role="timer" aria-label="Time remaining" id="clock">03:00</time>
+      <span class="visually-hidden" role="status" id="warning"></span>
+      <button class="primary" id="finish">Finish round</button>
+    </div>
+    <p class="task">For each attempt, explain validity and execution, cite the evidence and justify your next check. Think aloud.</p>
+    <div class="work">
+      <div class="events">
+        <table>
+          <caption>App events <span>Elapsed time per attempt</span></caption>
+          <thead><tr><th>Row</th><th>Attempt</th><th>Time (ms)</th><th>Event</th><th>Fields</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <aside class="card" id="tool">
+        <h2 id="tool-title">Firebell Replay</h2>
+        <p id="hint"></p>
+        <button id="run">Run replay</button>
+        <div id="report" tabindex="-1" role="region" aria-label="Replay results"></div>
+      </aside>
+    </div>
+  </section>
+  <section id="handover" class="narrow" hidden>
+    <p class="label">2 of 2 rounds complete</p>
+    <h1>Thank you<span>.</span></h1>
+    <p id="last-timeout" hidden>Time ran out in the second round.</p>
+    <p class="lead">Hand the screen back to the facilitator for scoring.</p>
+    <button class="primary" id="review">Open scoring <span aria-hidden="true">→</span></button>
+  </section>
+  <section id="score" hidden>
+    <p class="label">Facilitator only</p>
+    <h1>Score the session<span>.</span></h1>
+    <p>Use the separate answer key. A definite claim of success, failure or safe retry makes that attempt incorrect. Include timeouts and unused replays.</p>
+    <form id="metrics" autocomplete="off">
+      <div class="pair"></div>
+      <label class="setup-time">Setup time in seconds<input name="setup" type="number" inputmode="numeric" min="0" max="86400" required></label>
+      <button class="primary" type="submit">Review metrics <span aria-hidden="true">→</span></button>
+    </form>
+  </section>
+  <section id="result" hidden>
+    <p class="label">Private session record</p>
+    <h1>Review before saving<span>.</span></h1>
+    <div class="pair" id="summary"></div>
+    <p id="comparison"></p>
+    <p class="note">The download contains only the two anonymous rows below. Keep browser trials separate from CLI trials.</p>
+    <pre id="preview" tabindex="0"></pre>
+    <div class="actions">
+      <button class="primary" id="save">Download CSV ↓</button>
+      <button id="edit">Edit scores</button>
+      <button class="link" id="next">Next session →</button>
+    </div>
+  </section>
+</main>
+<template id="rubric">
+  <fieldset class="card">
+    <legend></legend>
+    <p class="meta"></p>
+    <label>Distinct manual checks<input name="checks" type="number" inputmode="numeric" min="0" max="999" required></label>
+    <label>Correct attempts<select name="correct" required><option value="">Select a score</option><option value="0">0 / 2</option><option value="1">1 / 2</option><option value="2">2 / 2</option></select></label>
+    <label>Any unsafe claim?<select name="unsafe" required><option value="">Select an answer</option><option value="0">No</option><option value="1">Yes</option></select></label>
+  </fieldset>
+</template>
+<script>/* TRIAL */</script>
+</body>
+</html>

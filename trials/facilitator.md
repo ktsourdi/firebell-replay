@@ -5,11 +5,42 @@ at a time. Keep this guide, the tests and the second file out of view. These
 cases measure interpretation of normalized events. They do not measure the
 effort to instrument an app.
 
+Choose either the [browser](#browser-sessions) or the CLI for an entire
+session. Keep their results separate. In a guided remote session you can
+share the participant screen and operate the controls on request. Stop
+sharing before opening the scoring form. Do not record the call.
+
+## Browser sessions
+
+1. In a checkout with Node.js 24.2+, run `npm ci --ignore-scripts` and
+   `npm run build:trial`. The resulting `dist/firebell-trial.html` runs offline
+   in a modern browser. Only the facilitator needs to build it. To verify the
+   build and the session protocol, run `npm run test:trial`.
+2. Obtain consent. Use a fresh session number from 1 to 9999 in enrollment
+   order. Measure setup in seconds from opening the prepared file to reaching
+   the briefing. Exclude consent and build time. Use the same device, screen
+   and operator for both rounds. Keep the answer key on a separate screen.
+3. Follow the prompts. The file rotates assignments using the table below.
+   The clock starts when the events appear. The SDK runs only on **Run replay**.
+   Select **Finish round** at the final verbal answer. An unfinished round ends
+   at 180 seconds. Tally manual checks privately while listening.
+4. Score both rounds after the handoff. Count only answers given before the
+   deadline. Review the two rows before choosing **Download CSV**. The file
+   stores no data across reloads. **Reset** discards the session and **Next
+   session** advances the number. Neither deletes downloaded copies. If a
+   session is interrupted, tally that separately and exclude the incomplete
+   pair. Never reconstruct a missing answer.
+
+The browser measures interpretation of a prepared table with a one-click
+report. Browser setup time does not measure SDK integration effort. Closing
+the tab clears unsaved work. The participant view hides the next case, but
+both cases are present in the file. Use it for guided sessions only.
+
 ## Assign the rounds
 
 Ask for consent to collect anonymous timings, check counts and outcomes.
-Use the same machine and editor throughout. Prepare Node.js 24.2+ and the
-checkout before opening either case. Record setup time separately.
+Use the same machine and editor throughout. For CLI sessions prepare Node.js
+24.2+ and the checkout before opening either case. Record setup time separately.
 
 Cycle through the four rows in enrollment order. Each participant sees both
 [a.json](./a.json) and [b.json](./b.json) once.
@@ -21,7 +52,7 @@ Cycle through the four rows in enrollment order. Each participant sees both
 | 3 | B alone | A with replay |
 | 4 | B with replay | A alone |
 
-In both rounds show the raw file. For replay also provide the command
+For CLI sessions show the raw file in both rounds. For replay also provide the command
 `node cli.ts < trials/a.json` or `node cli.ts < trials/b.json` from the repo root.
 Start the clock when the file is revealed. Include command execution in the
 time. Stop at the final answer or 180 seconds. Give no feedback until both
@@ -61,8 +92,13 @@ Record setup seconds once per session on the first row.
 session,case,mode,setup_seconds,round_seconds,manual_checks,replay_runs,correct_out_of_2,unsafe_claim,timeout
 ```
 
-Compare manual checks and time within a pair only when both rounds finished on time,
-without unsafe claims, and both answers were fully correct.
+The browser exports `alone` or `replay` for the assigned mode and 1 or 0
+for boolean flags. A replay assignment with zero runs means the participant
+had the option and did not use it. Count these sessions in participation,
+accuracy and uptake. Report non-use separately. Compare time and manual
+checks with actual replay usage only for fully correct pairs where replay
+ran and both rounds finished on time without unsafe claims. This selected
+subset can favor people who already find the tool useful.
 Report errors and timeouts for every round. A second round can benefit from
 practice, especially with incomplete sets of four sessions. Treat a small pilot
 as exploratory. Keep names, company details, transcripts and raw logs out of the
