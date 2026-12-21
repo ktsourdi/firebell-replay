@@ -8,7 +8,7 @@ for (const dir of ["agents", "references", "scripts"]) mkdirSync(join(out, dir),
 for (const file of ["SKILL.md", "agents/openai.yaml", "references/events.md"]) {
   copyFileSync(join(src, file), join(out, file));
 }
-for (const file of ["cli.ts", "sdk.ts", "app-logs.ts", "evidence.ts", "kit.ts", "monitor.ts"]) {
+for (const file of ["cli.ts", "stdin.ts", "incident.ts", "sdk.ts", "app-logs.ts", "evidence.ts", "kit.ts", "monitor.ts"]) {
   copyFileSync(file, join(out, "scripts", file));
 }
 writeFileSync(join(out, "scripts/package.json"), '{"type":"module","private":true}\n');

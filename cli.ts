@@ -1,18 +1,11 @@
 import { replayReport } from "./sdk.ts";
+import { readJson } from "./stdin.ts";
 
 const usage = "Pass a nonempty JSON array of normalized Firebell events on stdin (up to 1 MiB).";
 
 async function run() {
-  if (process.argv.length !== 2 || process.stdin.isTTY) throw new Error();
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of process.stdin) {
-    size += chunk.length;
-    if (size > 1024 * 1024) throw new RangeError();
-    chunks.push(chunk);
-  }
-  const input: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)));
-  console.log(JSON.stringify(replayReport(input), null, 2));
+  if (process.argv.length !== 2) throw new Error();
+  console.log(JSON.stringify(replayReport(await readJson()), null, 2));
 }
 
 try {

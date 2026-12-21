@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
@@ -44,10 +44,7 @@ function report(cwd, cli, sample) {
 }
 
 console.log("Checking core tests and offline examples");
-// Expand both patterns here so the command works without shell globbing.
-const tests = [".", "trials"].flatMap(dir => readdirSync(join(root, dir))
-  .filter(name => name.endsWith(".test.ts")).sort().map(name => join(dir, name)));
-node("--test", ...tests);
+npm("test");
 for (const file of ["replay.ts", "example-app.ts", "example-kit.ts", "example-monitor.ts"]) node(file);
 
 console.log("Checking the portable skill against the checkout");

@@ -1,4 +1,4 @@
-import { createAttemptMonitor, type MonitorNotice } from "./sdk.ts";
+import { createAttemptMonitor, type IncidentRow, type MonitorOptions } from "./sdk.ts";
 
 // One synthetic user action with two submissions. The host app already knows
 // which attempt each observation belongs to. Arrival order can differ from time.
@@ -21,10 +21,10 @@ export const exampleEvents: BackendEvent[] = [
 ];
 
 // This mapping is specific to the example app. Never forward a raw RPC payload.
-export function monitorAction(onNotice: (notice: MonitorNotice) => unknown) {
+export function monitorAction(onNotice: MonitorOptions["onNotice"], onObservation?: MonitorOptions["onObservation"]) {
   const attempts = {
-    A: createAttemptMonitor("A", { onNotice }),
-    B: createAttemptMonitor("B", { onNotice }),
+    A: createAttemptMonitor("A", { onNotice, onObservation }),
+    B: createAttemptMonitor("B", { onNotice, onObservation }),
   };
   function record(row: BackendEvent) {
     const monitor = attempts[row.attempt];
@@ -49,7 +49,19 @@ export function monitorAction(onNotice: (notice: MonitorNotice) => unknown) {
   return { attempts, record };
 }
 
-if (import.meta.main) {
+// Capture the inputs across both attempts, including two later observations.
+export function exampleIncident() {
+  const rows: IncidentRow[] = [];
+  const action = monitorAction(() => {}, row => rows.push(row));
+  for (const event of exampleEvents) action.record(event);
+  action.record({ attempt: "A", ms: 66200, kind: "history_null" });
+  action.record({ attempt: "A", ms: 68000, kind: "confirmed_ok" });
+  return rows;
+}
+
+if (import.meta.main && process.argv[2] === "--incident") {
+  console.log(JSON.stringify(exampleIncident()));
+} else if (import.meta.main) {
   // One line per notice, emitted when the backend observes the change.
   const action = monitorAction(notice => console.log(JSON.stringify(notice)));
   for (const event of exampleEvents) action.record(event);
