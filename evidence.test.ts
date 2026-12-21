@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { diagnose, fixtures, type Observation } from "./evidence.ts";
+import { diagnose, fixtures, investigate, type Observation } from "./evidence.ts";
 
 const [simulation, skip] = fixtures.simulation;
 const [blockhash, sent, height, history] = fixtures.expiry;
@@ -40,6 +40,34 @@ test("a historical miss after the validity window closes leaves execution unreso
     title: "Validity window closed",
     detail: "Finalized block height 312451 exceeded 312450. No confirmation observed in the subsequent history lookup.",
   });
+});
+
+test("each advance towards expiry needs its own subsequent history lookup", () => {
+  const earlier = { ...height, blockHeight: 312449 };
+  const equal = { ...height, blockHeight: 312450 };
+  const before = [blockhash, sent, earlier, history];
+  const atLimit = [...before, equal];
+  const exceeded = [...atLimit, history, height];
+  assert.match(investigate(before).diagnosis.detail, /312449 was below/);
+  const current = investigate(atLimit);
+  assert.equal(current.diagnosis.code, "unknown");
+  assert.deepEqual(current.evidence, [0, 1, 4]);
+  assert.match(current.diagnosis.detail, /equaled/);
+  assert.doesNotMatch(current.diagnosis.detail, /lookup/);
+  const closed = investigate(exceeded);
+  assert.equal(closed.diagnosis.code, "window_closed");
+  assert.deepEqual(closed.evidence, [0, 1, 6]);
+  assert.match(closed.diagnosis.detail, /history lookup is needed/);
+  assert.deepEqual(investigate([...exceeded, history, earlier, height]).evidence, [0, 1, 6, 7]);
+});
+
+test("a weaker commitment and a recent-only miss cannot establish a history check at the limit", () => {
+  const equal = { ...height, blockHeight: blockhash.lastValidBlockHeight };
+  const weak = { ...height, commitment: "confirmed" } as const;
+  const result = investigate([blockhash, sent, equal, weak, { ...history, searchTransactionHistory: false }]);
+  assert.deepEqual(result.evidence, [0, 1, 2]);
+  assert.equal(result.diagnosis.code, "unknown");
+  assert.doesNotMatch(result.diagnosis.detail, /lookup/);
 });
 
 test("a stale or recent-only lookup cannot stand in for a subsequent history search", () => {

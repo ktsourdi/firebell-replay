@@ -31,16 +31,19 @@ are outside this alpha.
 
 ## Help us test the idea
 
+The [facilitator guide](./trials/facilitator.md) includes two matched files
+and a scoring key. Give participants the [task](./trials/participant.md) first.
+
 Use two comparable synthetic cases, one with the app events alone and one
 with Firebell. Alternate the order across participants. Ask the developer
 to explain what happened, what remains uncertain and what they would check
-next. Record the steps taken and time to the first correct conclusion.
+next. Record the steps taken, time to the final answer and whether it was correct.
 
 A faster answer that mistakes a timeout or missing status for a failed
 transaction is a regression. If developers need the same checks with Firebell,
 identify the missing observation before expanding the feature set.
 
 [Share a synthetic replay case](https://github.com/ktsourdi/firebell-replay/issues/new?template=replay-case.md)
-or contribute a regression test. Start with `node --test *.test.ts` on Node.js
+or contribute a regression test. Start with `node --test *.test.ts trials/*.test.ts` on Node.js
 24.2+. For SDK changes also run `npm ci --ignore-scripts`, `npm run typecheck`,
 `npm run test:schemas` and `node scripts/check-package.mjs`.

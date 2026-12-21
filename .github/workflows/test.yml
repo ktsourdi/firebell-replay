@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - run: node --test *.test.ts
+      - run: node --test *.test.ts trials/*.test.ts
       - run: node replay.ts
       - run: node example-app.ts
       - run: node example-kit.ts

@@ -27,7 +27,7 @@
     "node": ">=24.2.0"
   },
   "scripts": {
-    "test": "node --test *.test.ts",
+    "test": "node --test *.test.ts trials/*.test.ts",
     "test:schemas": "node --test schemas/contract.test.mjs",
     "typecheck": "tsc --noEmit",
     "build": "tsc -p tsconfig.build.json",
