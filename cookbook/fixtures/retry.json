@@ -1,0 +1,7 @@
+[
+  { "attemptId": "A", "elapsedMs": 350, "event": "rpc_accepted" },
+  { "attemptId": "A", "elapsedMs": 5000, "event": "deadline_reached" },
+  { "attemptId": "B", "elapsedMs": 230, "event": "rpc_accepted" },
+  { "attemptId": "B", "elapsedMs": 1550, "event": "confirmed", "execution": "success" },
+  { "attemptId": "A", "elapsedMs": 8550, "event": "confirmed", "execution": "success" }
+]

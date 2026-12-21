@@ -1,0 +1,5 @@
+[
+  { "atMs": 0, "kind": "started" },
+  { "atMs": 320, "kind": "requested" },
+  { "atMs": 2040, "kind": "declined" }
+]

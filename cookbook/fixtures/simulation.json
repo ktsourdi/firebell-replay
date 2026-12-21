@@ -1,0 +1,4 @@
+[
+  { "attemptId": "quote", "elapsedMs": 120, "event": "simulation_error", "instructionIndex": 2, "customCode": 6001 },
+  { "attemptId": "quote", "elapsedMs": 121, "event": "send_skipped" }
+]

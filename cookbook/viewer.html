@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SCRIPT_HASH'; style-src 'sha256-STYLE_HASH'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Incident Cookbook · Firebell Replay</title>
+  <style>/* STYLES */</style>
+</head>
+<body>
+<!-- LICENSE -->
+<header>
+  <div class="brand">
+    <svg aria-hidden="true" width="31" height="31" viewBox="0 0 32 32">
+      <rect width="32" height="32" rx="9" fill="#f44914"/>
+      <path d="M5 17h5l4-9 4 16 4-10 2 3h3" stroke="white" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    Firebell <span>Replay</span>
+  </div>
+  <span class="offline">Offline</span>
+</header>
+<main>
+  <noscript>Enable JavaScript to view the local replays.</noscript>
+  <div class="intro">
+    <div><h1>Incident Cookbook</h1>
+      <p>Explore six synthetic Solana incidents, one observation at a time.</p>
+    </div>
+    <svg class="pulse" viewBox="0 0 260 65" aria-hidden="true">
+      <path d="M2 32H258 M30 0V65 M80 0V65 M130 0V65 M180 0V65 M230 0V65" stroke="#deded7" stroke-dasharray="2 4"/>
+      <path d="M2 48H40L53 37H83L97 12L113 56L130 32H155L170 21L180 39L195 15H258" stroke="#f44914" stroke-width="2.5" stroke-linejoin="round" fill="none"/>
+      <g fill="#fcfbf8" stroke="#f44914" stroke-width="2.5"><circle cx="97" cy="12" r="4"/><circle cx="130" cy="32" r="4"/><circle cx="195" cy="15" r="4"/></g>
+    </svg>
+  </div>
+  <div class="workspace">
+    <nav aria-label="Choose an incident">
+      <div id="list"></div>
+      <label class="picker">Choose an incident<select id="pick"></select></label>
+    </nav>
+    <article>
+      <div class="kicker"><span id="case"></span><span id="format"></span></div>
+      <h2 id="question"></h2>
+      <div class="body">
+        <section class="trace">
+          <div class="bar"><h3>Observations</h3><span id="progress"></span></div>
+          <ol id="events" aria-label="Observation order"></ol>
+          <div class="controls">
+            <button type="button" id="back">← Back</button>
+            <button type="button" id="next">Next event →</button>
+          </div>
+        </section>
+        <section id="answer" aria-live="polite" aria-atomic="true">
+          <h3>Finding</h3>
+          <p id="finding"></p>
+          <div id="outcomes"></div>
+          <div class="follow"><h3>Next check</h3><p id="advice"></p></div>
+        </section>
+      </div>
+      <div class="terminal">
+        <code id="command"></code><button id="copy" type="button">Copy</button>
+      </div>
+      <details>
+        <summary>Inspect the full fixture and save files</summary>
+        <p id="instructions"></p>
+        <div class="actions">
+          <button type="button" id="json">Save JSON ↓</button>
+          <button type="button" id="test">Save test ↓</button>
+        </div>
+        <pre id="raw" tabindex="0"></pre>
+      </details>
+    </article>
+  </div>
+  <footer>Times are relative to each attempt. Row numbers follow arrival order. No wallet or network connection is used.</footer>
+</main>
+<script>/* VIEWER */</script>
+</body>
+</html>
