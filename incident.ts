@@ -27,7 +27,7 @@ function parseIncident(input: unknown): IncidentRow[] {
         throw invalid();
       }
       rows.push({ kind, attemptId, elapsedMs, historySearched });
-    } else if (kind === "status_processed") {
+    } else if (kind === "status_processed" || kind === "status_indeterminate") {
       if (Object.keys(row).length !== 2) throw invalid();
       rows.push({ kind, attemptId });
     } else {
@@ -76,8 +76,9 @@ function replayRows(rows: IncidentRow[]) {
     attempts.set(row.attemptId, current);
     const { monitor, indices } = current;
     if ("kind" in row) {
-      if (row.kind === "status_processed") monitor.statusProcessed();
-      else monitor.statusLookupFailed(row.historySearched, row.elapsedMs);
+      if (row.kind === "status_lookup_failed") monitor.statusLookupFailed(row.historySearched, row.elapsedMs);
+      else if (row.kind === "status_processed") monitor.statusProcessed();
+      else monitor.statusIndeterminate();
     } else {
       indices.push(at);
       if (!monitor.observe(row)) throw new RangeError("Incident exceeds the monitor's 128-row limit per attempt.");

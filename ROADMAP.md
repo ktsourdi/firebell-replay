@@ -12,8 +12,9 @@ attempt with fewer manual checks while staying honest about what is unknown?
 - [Generate a Node regression test](./docs/regression.md) from normalized
   observations. Check intermediate notices, cited rows and final outcomes
   across retries, including failed lookups, history misses and late confirmations.
-- Record a recent-blockhash attempt at [Solana Kit call sites](./docs/solana-kit.md)
-  and inspect it with the [TypeScript SDK](./sdk.ts).
+- Record a recent-blockhash attempt with [Solana Kit](./docs/solana-kit.md)
+  or a [web3.js Connection](./docs/web3.md). Follow the [example app label](./example-web3.ts)
+  from a deadline through a history miss to a late confirmation.
 - Run the [same sample](./examples/attempts.json) through the CLI or the
   [agent skill](./.agents/skills/firebell-triage/SKILL.md) and follow the evidence back
   to the original input rows.
@@ -33,7 +34,7 @@ attempt with fewer manual checks while staying honest about what is unknown?
 | Priority | Deliverable | How to verify it |
 | --- | --- | --- |
 | 1 | Independent developer trials | Aim for three independent Solana teams. Measure the cost of connecting existing events separately from time spent on a second incident. Record wrong conclusions and extra checks. Share only consented aggregates. |
-| 2 | Application examples | Reproduce an ambiguous attempt in a second client adapter and exercise a host application's decision at the deadline and after reconciliation. |
+| 2 | Incident cookbook | Pair each reported pattern with a sanitized or synthetic fixture, a replay command, a conservative next check and a test of the app's decision. |
 | 3 | Beta release | Reproduce the SDK install and portable skill from a clean checkout, address trial regressions, and document supported versions, upgrade steps and known limitations. |
 
 These are proposed milestones. The current examples use synthetic data.

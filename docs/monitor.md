@@ -66,6 +66,13 @@ A successful lookup with a single null entry can supply a `status_missing`
 row. A rejected request contributes no status. A later successful result
 may still resolve execution. No notice grants permission to resend.
 
+## Connect a web3.js client
+
+The same monitor accepts [web3.js Connection results](./web3.md). Pass the
+promise from `getSignatureStatus(signature, config)` or a one-signature
+`getSignatureStatuses([signature], config)` to `watchStatus`. Use the actual
+`searchTransactionHistory` setting. Keep separate monitors for retries.
+
 ## Connect structured backend events
 
 Map the known fields at the point where your app handles the event. The
@@ -120,7 +127,9 @@ you want to capture, or route later notices to a logger.
   `confirmed`, `executed_with_error` and `conflict`. Repeated polling with
   unchanged advice stays quiet. Delayed evidence can revise a finding.
 - Repeated lookup failures with the same history setting produce a single
-  notice until a new lookup result arrives. Failures are separate from v1
+  notice until a new lookup result arrives. A status without a confirmation
+  level ends the failure streak. It supplies no execution evidence.
+  Failures are separate from v1
   evidence. Snapshot indices are local to the attempt, in ingestion order.
 - The monitor replays a bounded list on each accepted row. It is intended for
   short attempts. The default `maxEvents` is 128 v1 rows. The next row emits

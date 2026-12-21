@@ -38,7 +38,17 @@ try {
       throw Error("Missing monitor notice");
     if (replayIncident(rows).notices[0].trigger !== "deadline_reached" ||
         !generateRegressionTest(rows).includes("@ktsourdi/firebell-replay")) throw Error("Regression API missing");
+    const connectionAttempt = createAttemptMonitor("web3", { onNotice() {} });
+    connectionAttempt.blockhash({ lastValidBlockHeight: 20 });
+    connectionAttempt.rpcAccepted();
+    connectionAttempt.blockHeight(21, "finalized");
+    const single = Promise.resolve({ context: { slot: 2n }, value: null });
+    const reply = await connectionAttempt.watchStatus(single, true);
+    if (reply.context.slot !== 2n || replayIncident(connectionAttempt.snapshot()).notices[1].trigger !== "history_miss")
+      throw Error("Single-status response lost");
     if (false) {
+      // @ts-expect-error a confirmation receipt lacks the status fields
+      await monitor.watchStatus(Promise.resolve({ value: { err: null } }), true);
       // @ts-expect-error SDK status properties are read-only
       monitor.stopped = true;
     }

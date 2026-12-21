@@ -7,7 +7,7 @@ a TypeScript SDK for diagnosing one transaction attempt at a time. Replay a
 saved incident offline, [get automatic notices](./docs/monitor.md) as your
 backend observes a deadline or [turn a capture into a regression test](./docs/regression.md).
 
-**Alpha** · MIT · Zero runtime dependencies · [Solana Kit guide](./docs/solana-kit.md) · [Agent skill](#use-the-agent-skill) · [Roadmap](./ROADMAP.md)
+**Alpha** · MIT · Zero runtime dependencies · [Solana Kit](./docs/solana-kit.md) · [web3.js](./docs/web3.md) · [Agent skill](#use-the-agent-skill) · [Roadmap](./ROADMAP.md)
 
 [Replay two swaps](https://firebell.dev/#demo) · [Investigate two incidents](https://firebell.dev/incidents/)
 
@@ -25,6 +25,7 @@ cd firebell-replay
 node cli.ts < examples/attempts.json
 node example-monitor.ts
 node example-kit.ts
+node example-web3.ts
 node replay.ts
 node --test *.test.ts trials/*.test.ts
 ```
@@ -79,6 +80,23 @@ execution remains unresolved. Run `node example-monitor.ts` to see the four
 notices in order. The [monitor guide](./docs/monitor.md) covers existing Kit
 promises, structured app events, bounded storage and OpenTelemetry span events.
 
+### Use an existing web3.js Connection
+
+Pass the promise from your app's existing single-signature lookup to the
+monitor above. Keep the signature and its mapping to the attempt in your app.
+
+```ts
+const history = { searchTransactionHistory: true };
+const pending = connection.getSignatureStatus(signature, history);
+const result = await attempt.watchStatus(pending, history.searchTransactionHistory);
+```
+
+The monitor returns the original result or rethrows the original error.
+Run `node example-web3.ts` to see the sample app's status label change after
+a deadline, a closed window, a history miss and a late confirmation.
+The [web3.js guide](./docs/web3.md) includes offline tests with both v3
+and legacy v1 clients and a command to generate a regression test.
+
 ### Replay both incidents through Solana Kit
 
 The [reference flow](./docs/solana-kit.md#reproduce-the-two-incidents)
@@ -98,17 +116,18 @@ confirmation for `swap`. Only its finding changes. No transaction is submitted.
 ### Verify the full checkout locally
 
 Install the pinned development dependencies once from the registry or a warm
-npm cache. Repeat the two install commands when their lockfiles change.
+npm cache. Repeat the relevant install when a lockfile changes.
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
 npm ci --prefix integration/kit --ignore-scripts --no-audit --no-fund
+npm ci --prefix integration/web3 --ignore-scripts --no-audit --no-fund
 npm run verify
 ```
 
 `npm run verify` runs offline after setup. It checks the examples, SDK,
 CLI, types, schemas, standalone skill, browser tools, a clean package
-installation and the isolated Kit integration. Run it before merging.
+installation and the isolated Kit and web3.js integrations. Run it before merging.
 The [optional GitHub check](.github/workflows/test.yml) uses the same
 command on relevant updates to the public `main` branch.
 
@@ -193,7 +212,7 @@ npm run test:schemas
 npm pack
 ```
 
-In another ESM project, run `npm install /path/to/ktsourdi-firebell-replay-0.1.0-alpha.4.tgz`
+In another ESM project, run `npm install /path/to/ktsourdi-firebell-replay-0.1.0-alpha.5.tgz`
 and import from `"@ktsourdi/firebell-replay"`. Local verification runs
 `scripts/check-package.mjs`, which installs the tarball in a fresh
 temporary project and checks both types and runtime behavior.

@@ -1,10 +1,26 @@
 import { isAttemptId, type AppLog } from "./app-logs.ts";
 
-// Only the fields used from Kit's decoded .send() results.
+// Structural types keep both Solana clients out of the SDK's runtime dependencies.
 type Commitment = "processed" | "confirmed" | "finalized";
 type Result<T> = { readonly value: T };
+type Height = number | bigint;
+type BlockhashLimit = { readonly lastValidBlockHeight: Height };
 type Execution = { readonly err: string | object | null };
-type Status = Execution & { readonly confirmationStatus: Commitment | null };
+// Legacy web3.js makes confirmationStatus optional. Require its other status
+// fields in that case so simulation and confirmTransaction results do not fit.
+type Status = Execution & (
+  | { readonly confirmationStatus: Commitment | null }
+  | { readonly slot: number | bigint; readonly confirmations: number | bigint | null; readonly confirmationStatus?: Commitment | null }
+);
+type StatusBatch = readonly (Status | null)[];
+type StatusResult = Result<StatusBatch | Status | null>;
+
+// Connection.getSignatureStatus unwraps the list. Never guess which result
+// in a batch belongs to this attempt, or mistake an empty list for a miss.
+function singleStatus(value: StatusResult["value"]): Status | null | undefined {
+  if (Array.isArray(value)) return value.length === 1 ? value[0] : undefined;
+  if (value === null || (typeof value === "object" && "err" in value)) return value;
+}
 
 // Kit's response transformer can also return bigint inside InstructionError.
 function unsigned(value: unknown, max = Number.MAX_SAFE_INTEGER): number | undefined {
@@ -36,7 +52,7 @@ export function createKitAttempt(attemptId: string, now = () => performance.now(
   const logs: AppLog[] = [];
 
   return {
-    ...kitRecorder(stamp, log => logs.push(log)),
+    ...rpcRecorder(stamp, log => logs.push(log)),
     snapshot(): readonly AppLog[] {
       return logs.map(log => ({ ...log }));
     },
@@ -44,9 +60,10 @@ export function createKitAttempt(attemptId: string, now = () => performance.now(
 }
 
 /** Internal adapter shared by snapshot recording and live monitoring. */
-export function kitRecorder(
+export function rpcRecorder(
   stamp: () => { attemptId: string; elapsedMs: number },
   record: (log: AppLog) => void,
+  onUnconfirmed?: (kind: "status_processed" | "status_indeterminate") => void,
 ) {
   return {
     simulation({ value: { err } }: Result<Execution>) {
@@ -56,7 +73,8 @@ export function kitRecorder(
     sendSkipped() {
       record({ ...stamp(), event: "send_skipped" });
     },
-    blockhash({ value }: Result<{ readonly lastValidBlockHeight: bigint }>) {
+    blockhash(result: BlockhashLimit | Result<BlockhashLimit>) {
+      const value = "value" in result ? result.value : result;
       const lastValidBlockHeight = unsigned(value.lastValidBlockHeight);
       if (lastValidBlockHeight === undefined) return;
       record({ ...stamp(), event: "blockhash_observed", lastValidBlockHeight });
@@ -67,20 +85,25 @@ export function kitRecorder(
     deadlineReached() {
       record({ ...stamp(), event: "deadline_reached" });
     },
-    blockHeight(value: bigint, commitment: Commitment) {
+    blockHeight(value: Height, commitment: Commitment) {
       const height = unsigned(value);
       if (commitment !== "finalized" || height === undefined) return;
       record({ ...stamp(), event: "finalized_height", height });
     },
-    signatureStatus({ value }: Result<readonly (Status | null)[]>, searchTransactionHistory: boolean) {
-      // Only a lookup for this one signature can be correlated here.
-      if (value.length !== 1) return;
-      const status = value[0];
+    signatureStatus({ value }: StatusResult, searchTransactionHistory: boolean) {
+      const status = singleStatus(value);
       if (status === null) {
         if (typeof searchTransactionHistory !== "boolean") return;
         record({ ...stamp(), event: "status_missing", historySearched: searchTransactionHistory });
-      } else if (status?.confirmationStatus === "confirmed" || status?.confirmationStatus === "finalized") {
-        if (status.err !== null && typeof status.err !== "string" && typeof status.err !== "object") return;
+        return;
+      }
+      if (!status || (status.err !== null && typeof status.err !== "string" && typeof status.err !== "object")) return;
+      if (status.confirmationStatus === "processed") {
+        onUnconfirmed?.("status_processed");
+      } else if (status.confirmationStatus === null ||
+                 (status.confirmationStatus === undefined && "slot" in status && "confirmations" in status)) {
+        onUnconfirmed?.("status_indeterminate");
+      } else if (status.confirmationStatus === "confirmed" || status.confirmationStatus === "finalized") {
         record({ ...stamp(), event: "confirmed", execution: status.err === null ? "success" : "error" });
       }
     },
