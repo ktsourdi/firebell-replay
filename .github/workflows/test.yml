@@ -33,6 +33,7 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run typecheck
       - run: npm run test:schemas
+      - run: npm run test:trial
       - run: node scripts/check-package.mjs
       - name: Install isolated Solana Kit test dependencies
         run: npm ci --prefix integration/kit --ignore-scripts --no-audit --no-fund
