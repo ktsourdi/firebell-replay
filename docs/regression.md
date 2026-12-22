@@ -125,7 +125,8 @@ omitted observation or establish whether a resend is safe.
   outcome code means that attempt had no v1 evidence rows at all. The test
   omits display text so wording changes alone do not break expectations.
 - The CLI accepts up to 1 MiB of UTF-8 JSON. Both APIs allow up to 1024
-  incident rows overall and 128 v1 events per attempt. The CLI requires a
+  incident rows overall and 128 retained v1 rows per attempt. Superseded
+  polls count toward the first limit only. The CLI requires a
   simple filename ending in `.test.mjs` in the current folder. Invalid input
   or a filename collision exits with code 2. Run the test only after successful
   generation.

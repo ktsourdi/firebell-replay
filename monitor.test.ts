@@ -97,7 +97,8 @@ test("only the first failure in a streak is emitted, a real lookup resets it", (
   monitor.observe({ attemptId: "A", event: "status_missing", elapsedMs: 33, historySearched: true });
   monitor.statusLookupFailed(true, 34);
   assert.deepEqual(labels(notices), ["status_lookup_failed", "status_lookup_failed"]);
-  assert.equal(monitor.snapshot().length, 2);
+  // Two consecutive misses keep the latest row.
+  assert.deepEqual(monitor.snapshot().map(r => r.elapsedMs), [33]);
 });
 
 test("bad input cannot mix retries or introduce additional fields into the snapshot", () => {

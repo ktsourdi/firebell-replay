@@ -35,8 +35,26 @@ function triggerFor(report: AttemptReport, conflict: boolean, timedOut: boolean)
   return report.code;
 }
 
+// Polling repeats these observations. Each key keeps one row until it is settled.
+function pollKey(row: AppLog) {
+  if (row.event === "finalized_height") return row.event;
+  if (row.event === "status_missing") return `${row.event}:${row.historySearched}`;
+}
+
+// The highest height is the strongest expiry evidence. For misses only the
+// latest can follow a height that proves closure.
+function supersedes(next: AppLog, kept: AppLog) {
+  if (next.event === "finalized_height" && kept.event === "finalized_height") return next.height > kept.height;
+  return next.elapsedMs >= kept.elapsedMs;
+}
+
 /** One bounded, in-memory observer per submission attempt. No polling or network calls. */
 export function createAttemptMonitor(attemptId: string, options: MonitorOptions) {
+  return trackAttempt(attemptId, options).monitor;
+}
+
+/** Internal. Also maps each retained row to its position among all accepted rows. */
+export function trackAttempt(attemptId: string, options: MonitorOptions) {
   if (!isAttemptId(attemptId)) throw new TypeError("Invalid attempt ID.");
   const { onNotice, onObservation, maxEvents = 128, now = () => performance.now() } = options;
   if (typeof onNotice !== "function") throw new TypeError("Expected a notice handler.");
@@ -47,6 +65,11 @@ export function createAttemptMonitor(attemptId: string, options: MonitorOptions)
   const start = now();
   const elapsed = () => now() - start;
   const logs: AppLog[] = [];
+  const sources: number[] = [];
+  // Unsettled polling rows at the end of logs. No emitted notice cites them,
+  // so replacing one cannot move earlier evidence.
+  const polls = new Map<string, AppLog>();
+  let accepted = 0;
   let stopped = false;
   let timedOut = false;
   let previous: { trigger: Trigger; advice: string | null } | undefined;
@@ -81,20 +104,41 @@ export function createAttemptMonitor(attemptId: string, options: MonitorOptions)
     return !stopped;
   }
 
+  // Returns false only when a row that must be kept does not fit.
+  function retain(row: AppLog) {
+    const key = pollKey(row);
+    const kept = key === undefined ? undefined : polls.get(key);
+    if (kept && !supersedes(row, kept)) {
+      accepted++;
+      return true;
+    }
+    if (kept) {
+      const index = logs.lastIndexOf(kept);
+      logs.splice(index, 1);
+      sources.splice(index, 1);
+    } else if (logs.length >= maxEvents) {
+      return false;
+    }
+    logs.push(row);
+    sources.push(accepted++);
+    if (key === undefined) polls.clear();
+    else polls.set(key, row);
+    return true;
+  }
+
   function observe(input: AppLog) {
     if (!canRecord()) return false;
     const row = { ...input };
     if (Object.getOwnPropertySymbols(row).length) throw new TypeError("Invalid app log.");
     parseAppLogs([row]);
     if (row.attemptId !== attemptId) throw new TypeError("Mismatched attempt ID.");
-    if (logs.length >= maxEvents) {
+    if (!retain(row)) {
       // Never evict the earlier evidence and silently renumber citations.
       stopped = true;
       emit({ kind: "capacity_reached", attemptId, maxEvents });
       return false;
     }
 
-    logs.push(row);
     capture(row);
     if (row.event === "deadline_reached") timedOut = true;
     if ((row.event === "status_missing" || row.event === "confirmed") &&
@@ -106,6 +150,7 @@ export function createAttemptMonitor(attemptId: string, options: MonitorOptions)
     const advice = trigger === "deadline_reached" ? report.nextCheck : report.detail;
     if (trigger && (trigger !== previous?.trigger || advice !== previous.advice)) {
       previous = { trigger, advice };
+      polls.clear(); // This report may cite them. Keep their positions.
       emit({ kind: "diagnosis", trigger, report });
     }
     return true;
@@ -151,7 +196,7 @@ export function createAttemptMonitor(attemptId: string, options: MonitorOptions)
     return result;
   }
 
-  return {
+  const monitor = {
     ...recorder, observe, watchStatus, statusLookupFailed,
     statusProcessed() { statusUnconfirmed("status_processed"); },
     statusIndeterminate() { statusUnconfirmed("status_indeterminate"); },
@@ -160,6 +205,7 @@ export function createAttemptMonitor(attemptId: string, options: MonitorOptions)
     get deliveryErrors() { return deliveryErrors; },
     get observationErrors() { return observationErrors; },
   } as const;
+  return { monitor, sources: sources as readonly number[] };
 }
 
 /** Minimal attributes for the host's span.addEvent. Never include IDs or free text. */
