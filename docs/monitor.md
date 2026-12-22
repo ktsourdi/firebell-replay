@@ -129,12 +129,18 @@ you want to capture, or route later notices to a logger.
 - Repeated lookup failures with the same history setting produce a single
   notice until a new lookup result arrives. A status without a confirmation
   level ends the failure streak. It supplies no execution evidence.
-  Failures are separate from v1
-  evidence. Snapshot indices are local to the attempt, in ingestion order.
+  Failures are separate from v1 evidence. Snapshot indices are local to the
+  attempt. Retained rows keep their ingestion order.
 - The monitor replays a bounded list on each accepted row. It is intended for
-  short attempts. The default `maxEvents` is 128 v1 rows. The next row emits
-  `capacity_reached` once. The monitor then stops collecting and `stopped`
-  is true. Treat the snapshot as incomplete. Discard the monitor when the
+  short attempts. Consecutive polls are compacted. The monitor keeps the
+  highest finalized height and the latest miss for each history setting.
+  Another kind of v1 row or a diagnosis notice settles them, so evidence
+  indices already delivered stay valid. `onObservation` still receives every poll.
+  If older events arrive after compaction, the finding may stay unresolved
+  until the next poll. It never becomes more certain than the full history.
+- The default `maxEvents` is 128 retained v1 rows. The next row that needs
+  space emits `capacity_reached` once. The monitor then stops collecting and
+  `stopped` is true. Treat the snapshot as incomplete. Discard the monitor when the
   app finishes tracking that attempt.
 - Both handlers are called synchronously. Keep them short. Returned promises
   are not awaited. A throw or rejected delivery increments `deliveryErrors`.

@@ -1,5 +1,5 @@
 import { inspectAppLogs, isAttemptId, parseAppLogs, type AttemptReport } from "./app-logs.ts";
-import { createAttemptMonitor, type IncidentRow, type MonitorNotice } from "./monitor.ts";
+import { trackAttempt, type IncidentRow, type MonitorNotice } from "./monitor.ts";
 
 type Outcome = { attemptId: string; code: AttemptReport["code"] | null; evidence: number[] };
 type Checkpoint = { at: number } & (
@@ -38,11 +38,12 @@ function parseIncident(input: unknown): IncidentRow[] {
 }
 
 // Convert attempt-local v1 citations to positions in the original mixed input.
-function project(report: AttemptReport, indices: number[]): Outcome {
+// The monitor drops superseded polls, so go through each retained row's source.
+function project(report: AttemptReport, sources: readonly number[], indices: number[]): Outcome {
   return {
     attemptId: report.attemptId,
     code: report.code,
-    evidence: report.evidence.map(e => indices[e.index]),
+    evidence: report.evidence.map(e => indices[sources[e.index]]),
   };
 }
 
@@ -57,16 +58,16 @@ function replayRows(rows: IncidentRow[]) {
   let at = 0;
   function track(attemptId: string) {
     const indices: number[] = [];
-    const monitor = createAttemptMonitor(attemptId, {
+    const { monitor, sources } = trackAttempt(attemptId, {
       onNotice(notice) {
         if (notice.kind === "diagnosis") {
-          notices.push({ at, trigger: notice.trigger, ...project(notice.report, indices) });
+          notices.push({ at, trigger: notice.trigger, ...project(notice.report, sources, indices) });
         } else if (notice.kind === "status_lookup_failed") {
           notices.push({ at, trigger: notice.kind, attemptId: notice.attemptId, historySearched: notice.historySearched });
         }
       },
     });
-    return { monitor, indices };
+    return { monitor, sources, indices };
   }
 
   const attempts = new Map<string, ReturnType<typeof track>>();
@@ -81,15 +82,15 @@ function replayRows(rows: IncidentRow[]) {
       else monitor.statusIndeterminate();
     } else {
       indices.push(at);
-      if (!monitor.observe(row)) throw new RangeError("Incident exceeds the monitor's 128-row limit per attempt.");
+      if (!monitor.observe(row)) throw new RangeError("Incident exceeds the monitor's limit of 128 retained rows per attempt.");
     }
     if (monitor.deliveryErrors) throw new Error("Could not capture an incident notice.");
   }
 
   const outcomes: Outcome[] = [];
-  for (const [attemptId, { monitor, indices }] of attempts) {
+  for (const [attemptId, { monitor, sources, indices }] of attempts) {
     const [report] = inspectAppLogs(monitor.snapshot());
-    outcomes.push(report ? project(report, indices) : { attemptId, code: null, evidence: [] });
+    outcomes.push(report ? project(report, sources, indices) : { attemptId, code: null, evidence: [] });
   }
   return { notices, outcomes };
 }
