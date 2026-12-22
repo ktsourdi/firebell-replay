@@ -35,10 +35,10 @@ in the checkout. Label the results as synthetic.
 
 ## Explain the result
 
-- Expect a JSON object with `version` equal to 1 and a nonempty `attempts`
+- Expect a JSON object with `version` equal to 2 and a nonempty `attempts`
   array. Stop on a CLI error or an unsupported version. For integration work,
   the portable schemas are `references/input.schema.json` and
-  `references/output.schema.json`. In the checkout use `../../../schemas/v1/`.
+  `references/output.schema.json`. In the checkout use `../../../schemas/v2/`.
 - Group by `attemptId`. For each attempt give the finding in the user's language,
   cite the key events using the original zero-based `evidence[].index` and elapsed
   time, then give the single `nextCheck` if present. If evidence is empty, state
@@ -46,6 +46,10 @@ in the checkout. Label the results as synthetic.
 - A simulation error alone leaves the send decision open. Report a skipped
   send only for an explicit `send_skipped`. A program-specific custom code
   needs the program's definition before attaching a meaning.
+- A lost send response (`send_uncertain`) may have reached the network. An RPC
+  rejection (`send_rejected`) does not rule out another submission of the same
+  signed transaction. Never report either one as a failed transaction. If the
+  app saved no signature, say so and suggest checking the wallet's activity.
 - RPC acceptance and an app timeout leave execution unknown. A closed validity
   window or missing status does not establish that the transaction failed.
   A confirmed execution error is distinct from a skipped send.

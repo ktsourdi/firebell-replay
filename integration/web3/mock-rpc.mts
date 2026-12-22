@@ -6,6 +6,12 @@ export const response = (value: unknown) => ({ context: { slot: 123 }, value });
 export const placeholder = "1".repeat(64);
 export const blockhash = "1".repeat(32) as v3.BlockhashWithExpiryBlockHeight["blockhash"];
 
+/** A JSON-RPC error response, as opposed to a request that got no response. */
+export class RpcError {
+  readonly body: { code: number; message: string; data?: unknown };
+  constructor(body: RpcError["body"]) { this.body = body; }
+}
+
 // Each real Connection serializes the request and decodes the wire response.
 // The injected fetch handles all HTTP requests locally, including failures.
 export function mockConnection(version: "v1" | "v3", ...replies: [method: string, result: unknown][]) {
@@ -18,6 +24,7 @@ export function mockConnection(version: "v1" | "v3", ...replies: [method: string
     assert.ok(reply, "Unexpected RPC request");
     assert.equal(method, reply[0]);
     if (reply[1] instanceof Error) throw reply[1];
+    if (reply[1] instanceof RpcError) return Response.json({ id, jsonrpc: "2.0", error: reply[1].body });
     return Response.json({ id, jsonrpc: "2.0", result: reply[1] });
   };
   const client = version === "v1" ? v1 : v3;
@@ -37,5 +44,5 @@ export function mockConnection(version: "v1" | "v3", ...replies: [method: string
   function done() {
     assert.deepEqual(calls.map(call => call.method), replies.map(([method]) => method));
   }
-  return { connection, simulate, calls, done };
+  return { connection, simulate, calls, done, SendTransactionError: client.SendTransactionError };
 }

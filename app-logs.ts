@@ -9,7 +9,7 @@ type LogFields = { readonly attemptId: string; readonly elapsedMs: number };
 export type AppLog = LogFields & (
   | { readonly event: "simulation_error"; readonly instructionIndex: number; readonly customCode: number }
   | { readonly event: "simulation_succeeded" | "simulation_other_error" }
-  | { readonly event: "send_skipped" }
+  | { readonly event: "send_skipped" | "send_uncertain" | "send_rejected" }
   | { readonly event: "blockhash_observed"; readonly lastValidBlockHeight: number }
   | { readonly event: "rpc_accepted" }
   | { readonly event: "deadline_reached" }
@@ -22,8 +22,11 @@ function unsigned(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 
+// A short local ID or a hyphenated UUID. Keep the gap in between, since it
+// rejects Solana addresses (32 to 44 characters) and signatures.
 export function isAttemptId(value: unknown): value is string {
-  return typeof value === "string" && /^[A-Za-z0-9_-]{1,31}$/.test(value);
+  return typeof value === "string" &&
+    /^(?:[A-Za-z0-9_-]{1,31}|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})$/.test(value);
 }
 
 function isAppLog(value: unknown): value is AppLog {
@@ -53,6 +56,8 @@ function isAppLog(value: unknown): value is AppLog {
     case "simulation_succeeded":
     case "simulation_other_error":
     case "send_skipped":
+    case "send_uncertain":
+    case "send_rejected":
     case "rpc_accepted":
     case "deadline_reached":
       return fields();
@@ -83,6 +88,10 @@ function toObservation(log: AppLog): Observation {
       return { kind: "simulateTransaction", err: "other" };
     case "send_skipped":
       return { kind: "sendSkipped" };
+    case "send_uncertain":
+      return { kind: "sendUncertain" };
+    case "send_rejected":
+      return { kind: "sendRejected" };
     case "blockhash_observed":
       return { kind: "getLatestBlockhash", lastValidBlockHeight: log.lastValidBlockHeight };
     case "rpc_accepted":

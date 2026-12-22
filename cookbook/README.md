@@ -1,6 +1,6 @@
 # Firebell incident cookbook
 
-Six synthetic Solana incidents show what an app can safely tell a user as
+Eight synthetic Solana incidents show what an app can safely tell a user as
 evidence arrives. Start in the repository root with Node.js 24.2 or newer.
 The CLI runs offline without installing packages, connecting a wallet or
 contacting an RPC endpoint.
@@ -102,9 +102,30 @@ shows a pending request. Silence cannot establish a rejection. Run
 `node cookbook.ts wallet` to see the explicit decline. End the attempt
 and let the user decide whether to start again. There is no signature to query.
 
+## 7. The send response was lost, then the transaction confirmed
+
+Run `node cookbook.ts lost --at 1`. In the [fixture](fixtures/lost.json) the
+send request timed out with no answer. The transaction may have been sent, so
+“Failed” would be a guess. Keep the receipt pending and look up the signature
+the app saved before sending.
+
+Run `node cookbook.ts lost`. Row 2 confirms success. An app that had already
+signed a replacement could now have two effects to reconcile.
+
+## 8. The send response was lost, then the blockhash expired
+
+Run `node cookbook.ts lost-expired --at 2`. The [fixture](fixtures/lost-expired.json)
+starts with the same two rows. A finalized height above the limit closes the
+window. It says nothing about whether the transaction executed earlier.
+
+Run `node cookbook.ts lost-expired`. A history search after closure returned
+`null`. Execution stays unresolved in the report. Reconcile the order before
+starting again. Without a saved signature this lookup is impossible. Check the
+wallet's activity instead.
+
 ## Keep a regression test
 
-The first five fixtures work with the [regression generator](../docs/regression.md).
+Every fixture except the wallet timeline works with the [regression generator](../docs/regression.md).
 Choose a fresh filename and run the test only after generation succeeds.
 
 ```sh
@@ -116,7 +137,7 @@ Review the expected intermediate notices and final outcomes before committing.
 Add an assertion for your own receipt or fulfillment logic. Never treat a
 timeout, missing status or closed window as permission to resend.
 
-For a [v1 JSON report](../docs/json-v1.md), use any of the first four fixtures.
+For a [v2 JSON report](../docs/json-v2.md), use any fixture except the RPC and wallet cases.
 
 ```sh
 node cli.ts < cookbook/fixtures/expiry.json
@@ -125,4 +146,4 @@ node cli.ts < cookbook/fixtures/expiry.json
 The RPC case includes a transport failure that requires the
 [incident format](../docs/regression.md#format-and-limits).
 The wallet case uses the separate [wallet timeline](../index.ts) and its
-[tests](../index.test.ts). Neither the v1 CLI nor the generator accepts that format.
+[tests](../index.test.ts). Neither the replay CLI nor the generator accepts that format.

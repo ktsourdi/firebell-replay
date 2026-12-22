@@ -33,7 +33,7 @@ try {
     console.error("Could not read the input or write the test in this folder.");
   } else {
     console.error(usage);
-    console.error("Use 1 to 1024 incident rows (1 MiB, up to 128 retained v1 rows per attempt).");
+    console.error("Use 1 to 1024 incident rows (1 MiB, up to 128 retained rows per attempt).");
   }
   process.exitCode = 2;
 }

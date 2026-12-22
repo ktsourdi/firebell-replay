@@ -5,6 +5,8 @@ import test from "node:test";
 import {
   createSolanaRpcFromTransport,
   isJsonRpcPayload,
+  isSolanaError,
+  SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE as PREFLIGHT_FAILURE,
   type Base64EncodedWireTransaction,
 } from "@solana/kit";
 import { createAttemptMonitor, createKitAttempt, inspectAppLogs, type MonitorNotice } from "../../sdk.ts";
@@ -181,4 +183,29 @@ test("the monitor preserves Kit lookups and reports a failure separately from la
   assert.equal(report.code, "confirmed");
   assert.deepEqual(notices.slice(2), [{ kind: "diagnosis", trigger: "confirmed", report }]);
   assert.doesNotMatch(JSON.stringify(notices), /private transport error|1{64}/);
+});
+
+test("only a preflight answer from Kit records a rejection, and a lost response stays uncertain", async () => {
+  const replies = [
+    { code: -32002, message: "private failure", data: { err: "AlreadyProcessed", logs: [] } },
+    new DOMException("private timeout", "TimeoutError"),
+  ];
+  const rpc = createSolanaRpcFromTransport(async <T,>({ payload }: { payload: unknown }) => {
+    assert.ok(isJsonRpcPayload(payload) && "id" in payload);
+    const reply = replies.shift();
+    if (reply instanceof Error) throw reply;
+    return { id: payload.id, jsonrpc: "2.0", error: reply } as T;
+  });
+  const attempt = createKitAttempt("swap", () => 0);
+  const wire = "AA==" as Base64EncodedWireTransaction;
+  for (let i = 0; i < 2; i++) {
+    await assert.rejects(rpc.sendTransaction(wire, { encoding: "base64" }).send(), error => {
+      // Keep this rule in sync with docs/solana-kit.md.
+      if (isSolanaError(error, PREFLIGHT_FAILURE)) attempt.sendRejected();
+      else attempt.sendUncertain();
+      return true;
+    });
+  }
+  assert.deepEqual(attempt.snapshot().map(row => row.event), ["send_rejected", "send_uncertain"]);
+  assert.equal(inspectAppLogs(attempt.snapshot())[0].code, "unknown");
 });

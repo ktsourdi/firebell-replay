@@ -7,7 +7,7 @@ import { replayIncident, replayReport, type IncidentRow } from "./sdk.ts";
 import { loadRecipe, recipes } from "./cookbook/recipes.ts";
 
 function fixture(name: "wallet"): Observation[];
-function fixture(name: "timeout" | "retry" | "simulation" | "expiry" | "rpc"): IncidentRow[];
+function fixture(name: "timeout" | "retry" | "simulation" | "expiry" | "rpc" | "lost" | "lost-expired"): IncidentRow[];
 function fixture(name: string) {
   return JSON.parse(readFileSync(new URL(`./cookbook/fixtures/${name}.json`, import.meta.url), "utf8"));
 }
@@ -80,6 +80,16 @@ test("cookbook wallet decline requires an explicit response", () => {
   assert.equal(replay([...waiting, { atMs: rows[2].atMs, kind: "timeout" }]).outcome, "unknown");
   assert.deepEqual(replay(rows), { events: rows, outcome: "declined" });
   assert.throws(() => replayReport(rows), TypeError);
+});
+
+test("cookbook lost send response stays open until a confirmation or an expiry", () => {
+  const late = fixture("lost");
+  const expired = fixture("lost-expired");
+  const { attemptId } = late[0];
+  assert.deepEqual(late.slice(0, 2), expired.slice(0, 2));
+  assert.deepEqual(replayIncident(late.slice(0, 2)).outcomes, [{ attemptId, code: "unknown", evidence: [1] }]);
+  assert.deepEqual(replayIncident(late).outcomes, [{ attemptId, code: "confirmed", evidence: [2] }]);
+  assert.deepEqual(replayIncident(expired).outcomes, [{ attemptId, code: "window_closed", evidence: [0, 1, 2, 3] }]);
 });
 
 test("the viewer and CLI use only the evidence available at each step", () => {

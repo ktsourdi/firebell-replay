@@ -1,5 +1,9 @@
 # Replay JSON v1
 
+> The SDK and CLI now write [version 2](./json-v2.md). They still accept every
+> valid v1 input. This page and the v1 schemas remain for saved v1 reports.
+> Pin `0.1.0-alpha.5` if a consumer still needs v1 output.
+
 The SDK and CLI consume a nonempty array of normalized events and return
 a JSON object with `version: 1` and an `attempts` array. The wire version
 is independent of the package version. Both schemas are self-contained
@@ -11,7 +15,8 @@ JSON Schema Draft 2020-12 documents. They need no remote references.
 node cli.ts < examples/attempts.json
 ```
 
-Compare [the input](../examples/attempts.json) with [the expected report](../examples/report.json).
+Compare [the input](../examples/attempts.json) with [the v1 report](../examples/report.v1.json).
+The current CLI writes the same findings with `version: 2`.
 To add a regression check in an application with the SDK installed, use
 the same input array and assert on the stable code.
 
@@ -32,9 +37,7 @@ import input from "@ktsourdi/firebell-replay/schemas/v1/input.json" with { type:
 import output from "@ktsourdi/firebell-replay/schemas/v1/output.json" with { type: "json" };
 ```
 
-The same files live in [schemas/v1](../schemas/v1/) in the checkout and in
-`references/input.schema.json` and `references/output.schema.json` in the
-portable skill. Use a Draft 2020-12 validator with coercion, defaults and
+The same files live in [schemas/v1](../schemas/v1/) in the checkout. Use a Draft 2020-12 validator with coercion, defaults and
 automatic removal of unknown fields disabled. The SDK performs its own
 runtime checks. The schema validator is a development dependency.
 

@@ -25,7 +25,9 @@ attempt with fewer manual checks while staying honest about what is unknown?
 - [Reproduce the two public incidents through Solana Kit](./docs/solana-kit.md#reproduce-the-two-incidents)
   offline. Pipe the sanitized export into the CLI and compare the diagnosis
   before and after a later confirmation observation.
-- Validate the [v1 JSON format](./docs/json-v1.md) using the bundled input and output schemas.
+- Record a [lost send response or an explicit RPC rejection](./docs/json-v2.md#record-the-result-of-a-send)
+  without treating either one as a failed transaction.
+- Validate the [v2 JSON format](./docs/json-v2.md) using the bundled input and output schemas.
   The CLI, SDK and portable agent skill share one report implementation.
 - Build a [guided browser trial](./trials/facilitator.md#browser-sessions)
   as one offline HTML file with the SDK and two synthetic cases.

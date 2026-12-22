@@ -10,7 +10,7 @@ export type MonitorNotice =
   | { kind: "status_lookup_failed"; attemptId: string; elapsedMs: number; historySearched: boolean }
   | { kind: "capacity_reached"; attemptId: string; maxEvents: number };
 
-/** Inputs for reproducing a monitor session. Only AppLog records belong in v1. */
+/** Inputs for reproducing a monitor session. Only AppLog records belong in the JSON input. */
 export type IncidentRow =
   | AppLog
   | Extract<MonitorNotice, { kind: "status_lookup_failed" }>
@@ -25,7 +25,7 @@ export type MonitorOptions = {
 };
 
 // Keep normal progress quiet. A post-expiry miss changes the next check even
-// though the v1 diagnosis code stays window_closed.
+// though the diagnosis code stays window_closed.
 function triggerFor(report: AttemptReport, conflict: boolean, timedOut: boolean): Trigger | undefined {
   if (conflict) return "conflict";
   if (report.code === "unknown") return timedOut ? "deadline_reached" : undefined;

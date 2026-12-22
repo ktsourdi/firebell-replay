@@ -7,7 +7,7 @@ import {
 } from "../../sdk.ts";
 import { attemptLabel } from "../../example-web3.ts";
 import { replayExample } from "./export.mts";
-import { blockhash, mockConnection, placeholder, response } from "./mock-rpc.mts";
+import { blockhash, mockConnection, placeholder, response, RpcError } from "./mock-rpc.mts";
 
 const root = new URL("../../", import.meta.url);
 const sample = (name: string) => JSON.parse(readFileSync(new URL("examples/" + name, root), "utf8"));
@@ -21,7 +21,7 @@ function run(args: string[], input?: string) {
 }
 
 for (const version of ["v3", "v1"] as const) {
-  test(`${version} exports the same seven observations and v1 CLI report as Kit`, () => {
+  test(`${version} exports the same seven observations and CLI report as Kit`, () => {
     const rows = run(["integration/web3/export.mts", ...(version === "v1" ? ["--legacy"] : [])]);
     assert.deepEqual(JSON.parse(rows), sample("attempts.json"));
     assert.deepEqual(JSON.parse(run(["cli.ts"], rows)), sample("report.json"));
@@ -133,6 +133,31 @@ for (const version of ["v3", "v1"] as const) {
     assert.deepEqual(notices.map(n => n.kind), ["status_lookup_failed", "status_lookup_failed"]);
     assert.deepEqual(replayIncident(rows).notices.map(n => n.at), [0, 3]);
     assert.doesNotMatch(JSON.stringify([rows, notices]), /private|1{32}/);
+  });
+
+  test(`${version} separates an answered send from one that lost its response`, async () => {
+    const preflight = new RpcError({
+      code: -32002, message: "private simulation failure", data: { err: "BlockhashNotFound", logs: [] },
+    });
+    // v3 wraps several of these in SendTransactionError as well, so the class alone proves nothing.
+    const lost = [
+      new DOMException("private timeout", "TimeoutError"), new DOMException("private abort", "AbortError"),
+      new TypeError("fetch failed"), Object.assign(new Error("socket hang up"), { code: "ECONNRESET" }),
+    ];
+    const { connection, done, SendTransactionError } = mockConnection(version,
+      ["sendTransaction", preflight], ...lost.map(error => ["sendTransaction", error] as [string, unknown]));
+    const attempt = createAttemptMonitor("a", { now: () => 0, onNotice() {} });
+    for (let i = 0; i <= lost.length; i++) {
+      await assert.rejects(connection.sendRawTransaction(new Uint8Array(4)), error => {
+        // Keep this rule in sync with docs/web3.md.
+        if (error instanceof SendTransactionError && Array.isArray(error.logs)) attempt.sendRejected();
+        else attempt.sendUncertain();
+        return true;
+      });
+    }
+    done();
+    assert.deepEqual(attempt.snapshot().map(row => row.event), ["send_rejected", ...lost.map(() => "send_uncertain")]);
+    assert.doesNotMatch(JSON.stringify(attempt.snapshot()), /private/);
   });
 }
 

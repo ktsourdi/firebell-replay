@@ -48,8 +48,9 @@ node cookbook.ts retry
 At row 3, only B has confirmed. Row 4 adds a late confirmation for A.
 Check both effects against the order before fulfilling it again.
 
-The [six recipes](./cookbook/README.md) cover timeouts, retries, simulation
-errors, blockhash expiry, conflicting RPC results and wallet rejection.
+The [eight recipes](./cookbook/README.md) cover timeouts, retries, simulation
+errors, blockhash expiry, conflicting RPC results, wallet rejection and
+lost send responses.
 Each has a fixture, an executable test and a next check. Run
 `node scripts/build-cookbook.mjs` and open `dist/firebell-cookbook.html`
 to explore the same cases offline and save the examples.
@@ -99,6 +100,11 @@ In the [two-attempt example](./example-monitor.ts), B confirms while A's
 execution remains unresolved. Run `node example-monitor.ts` to see the four
 notices in order. The [monitor guide](./docs/monitor.md) covers existing Kit
 promises, structured app events, bounded storage and OpenTelemetry span events.
+
+If the send itself times out, call `attempt.sendUncertain()`. If the RPC
+answers with an explicit error, call `attempt.sendRejected()`. Both leave
+execution unknown. Save the signature before sending so that the app can
+[look it up later](./docs/json-v2.md#record-the-result-of-a-send).
 
 ### Use an existing web3.js Connection
 
@@ -163,7 +169,7 @@ The first finding changes to `unknown`. A simulation error alone leaves the
 app's next action open.
 
 The CLI accepts one nonempty JSON array on stdin, up to 1 MiB. It writes
-`{ "version": 1, "attempts": [...] }` to stdout. Exit code 0 means the
+`{ "version": 2, "attempts": [...] }` to stdout. Exit code 0 means the
 replay ran successfully, including unresolved cases. Invalid input exits
 with code 2 and a short stderr message. See the [event reference](./.agents/skills/firebell-triage/references/events.md)
 for accepted fields. Keep private data out of IDs and input files.
@@ -174,8 +180,8 @@ Pass the same nonempty array to `replayReport(input)` in the SDK or to the
 CLI on stdin. Both produce the [same JSON report](./examples/report.json).
 Use `attemptId`, `code` and `evidence` to make decisions. Wording can change.
 
-The [v1 input](./schemas/v1/input.json) and [v1 output](./schemas/v1/output.json)
-schemas ship with the SDK and the portable skill. See the [versioning guide](./docs/json-v1.md)
+The [v2 input](./schemas/v2/input.json) and [v2 output](./schemas/v2/output.json)
+schemas ship with the SDK and the portable skill. See the [versioning guide](./docs/json-v2.md)
 for import paths, error handling and migration.
 
 ## Use the agent skill
@@ -314,8 +320,8 @@ attempts into inputs for the existing incident classifier. Expect
 
 To try the same path with an app, emit allowlisted [`AppLog`](./app-logs.ts)
 records at the call sites you already control. Give each send attempt an
-opaque local ID (1–31 ASCII letters, digits, underscores or hyphens) and
-timestamp observations with the same elapsed-time clock.
+opaque local ID (1–31 ASCII letters, digits, underscores or hyphens, or a
+hyphenated UUID) and timestamp observations with the same elapsed-time clock.
 Associate status observations with the correct attempt before passing them
 to `diagnoseAppLogs`. An explicit decision to skip a send requires its own
 record. A missing RPC status alone leaves the outcome unresolved.

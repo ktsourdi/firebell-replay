@@ -55,7 +55,7 @@ node("scripts/build-skill.mjs");
 for (const name of ["input", "output"]) {
   assert.equal(
     readFileSync(join(skill, `references/${name}.schema.json`), "utf8"),
-    readFileSync(join(root, `schemas/v1/${name}.json`), "utf8"),
+    readFileSync(join(root, `schemas/v2/${name}.json`), "utf8"),
     `Portable ${name} schema differs from the checkout.`,
   );
 }

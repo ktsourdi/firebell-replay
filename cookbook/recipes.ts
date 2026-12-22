@@ -10,6 +10,8 @@ export const recipes = [
   { id: "expiry", title: "Blockhash expiry", question: "Is the blockhash expired at its last valid height?", focus: 2 },
   { id: "rpc", title: "Conflicting RPC results", question: "Which status can the app trust?", focus: 1 },
   { id: "wallet", title: "Wallet rejection", question: "Did the user explicitly decline the signature request?", focus: 1 },
+  { id: "lost", title: "Lost send response", question: "Did the send fail when the app got no response?", focus: 1 },
+  { id: "lost-expired", title: "Lost response, expired", question: "Does an empty history after expiry prove it never ran?", focus: 2 },
 ] as const;
 
 export type Recipe = typeof recipes[number];
@@ -21,7 +23,7 @@ type Frame = {
   next: string;
 };
 
-// These are sample app decisions for the six fixtures. Only the observations
+// These are sample app decisions for these fixtures. Only the observations
 // visible at this step can influence them. The SDK supplies the actual codes.
 function incidentFrame(rows: IncidentRow[]): Frame {
   const { outcomes, notices } = replayIncident(rows);
@@ -92,6 +94,9 @@ function incidentFrame(rows: IncidentRow[]): Frame {
     case "rpc_accepted":
       return describe("The RPC accepted the submission. Confirmation is still unknown.",
         "Follow the status of the signature returned for this attempt.");
+    case "send_uncertain":
+      return describe("The send response was lost. The transaction may have been sent.",
+        "Keep the attempt open and look up the signature the app saved before sending.");
     default:
       throw new Error("Missing cookbook guidance for this event.");
   }
@@ -124,6 +129,6 @@ export function loadRecipe(recipe: Recipe) {
       .map(([key, value]) => `${key}=${value}`).join(" · ");
     return { attemptId, elapsedMs, name, detail };
   });
-  const format = recipe.id === "wallet" ? "Wallet timeline" : recipe.id === "rpc" ? "Incident" : "Replay v1";
+  const format = recipe.id === "wallet" ? "Wallet timeline" : recipe.id === "rpc" ? "Incident" : "Replay v2";
   return { ...recipe, format, raw, frames, events };
 }

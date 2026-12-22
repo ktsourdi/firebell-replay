@@ -6,6 +6,8 @@ type InstructionError = { InstructionError: readonly [number, { Custom: number }
 export type Observation =
   | { kind: "simulateTransaction"; err: InstructionError | "other" | null }
   | { kind: "sendSkipped" }
+  | { kind: "sendUncertain" }
+  | { kind: "sendRejected" }
   | { kind: "getLatestBlockhash"; lastValidBlockHeight: number }
   | { kind: "sendTransaction"; signatureReturned: true }
   | { kind: "getBlockHeight"; commitment: Commitment; blockHeight: number }
@@ -37,7 +39,7 @@ export type Diagnosis = {
 
 export type Finding = {
   diagnosis: Diagnosis;
-  /** Internal signal for observers. It is separate from the v1 report. */
+  /** Internal signal for observers. It is separate from the JSON report. */
   conflict?: true;
   /** Zero-based positions in the ordered observations that explain this conclusion. */
   evidence: number[];
@@ -52,13 +54,35 @@ function conflict(detail: string, ...evidence: number[]): Finding {
   return { ...unresolved(detail, evidence, "Check the attempt ID and separate retries before replaying."), conflict: true };
 }
 
+const checkStatus = "Look for a confirmed or finalized status for this attempt.";
+const checkSaved = "Look up the signature saved before sending, with transaction history enabled. " +
+  "Without a saved signature, keep the attempt open and check the wallet's activity.";
+
+// What the app knows about its send, strongest first. A lost response or an
+// RPC rejection cannot prove that no node received the signed transaction.
+const sends = {
+  accepted: { rank: 3, detail: "The RPC returned a signature. Confirmation remains unknown.", nextCheck: checkStatus },
+  uncertain: {
+    rank: 2, detail: "The send response was lost. The transaction may have been sent.", nextCheck: checkSaved,
+  },
+  rejected: {
+    rank: 1, detail: "The RPC rejected this request. The same signed transaction may have been sent another way.",
+    nextCheck: "Review the send error in the app. " + checkSaved,
+  },
+} as const;
+type Send = { index: number; result: keyof typeof sends };
+
+function strongest(send: Send | undefined, index: number, result: Send["result"]): Send {
+  return send && sends[send.result].rank >= sends[result].rank ? send : { index, result };
+}
+
 export function investigate(events: readonly Observation[]): Finding {
   let simulation: { index: number; detail: string; custom: boolean } | undefined;
   let skipped: { index: number; error: typeof simulation } | undefined;
-  let submitted: number | undefined;
+  let send: Send | undefined;
   let timeout: number | undefined;
   let bound: { index: number; height: number } | undefined;
-  let finalized: { index: number; height: number } | undefined;
+  let finalized: { index: number; height: number; send: Send } | undefined;
   let historyMiss: number | undefined;
   let execution: { index: number; success: boolean } | undefined;
 
@@ -81,17 +105,23 @@ export function investigate(events: readonly Observation[]): Finding {
         if (bound && bound.height !== event.lastValidBlockHeight) {
           return conflict("The blockhash limits conflict. Check the attempt ID.", bound.index, index);
         }
-        if (submitted === undefined) bound ??= { index, height: event.lastValidBlockHeight };
+        if (!send) bound ??= { index, height: event.lastValidBlockHeight };
         break;
       case "sendTransaction":
-        submitted ??= index;
+        send = strongest(send, index, "accepted");
+        break;
+      case "sendUncertain":
+        send = strongest(send, index, "uncertain");
+        break;
+      case "sendRejected":
+        send = strongest(send, index, "rejected");
         break;
       case "getBlockHeight":
-        if (submitted === undefined || !bound || event.commitment !== "finalized") break;
+        if (!send || !bound || event.commitment !== "finalized") break;
         // Keep the strongest observation up to the first height proving expiry.
         // A lookup made before this observation cannot describe what happened after it.
         if (finalized && (finalized.height > bound.height || event.blockHeight <= finalized.height)) break;
-        finalized = { index, height: event.blockHeight };
+        finalized = { index, height: event.blockHeight, send };
         historyMiss = undefined;
         break;
       case "getSignatureStatuses": {
@@ -112,7 +142,7 @@ export function investigate(events: readonly Observation[]): Finding {
     }
   }
 
-  const sentOrExecuted = submitted ?? execution?.index;
+  const sentOrExecuted = send?.index ?? execution?.index;
   if (skipped && sentOrExecuted !== undefined) {
     return conflict("The send records conflict. Check the attempt ID.", skipped.index, sentOrExecuted);
   }
@@ -137,15 +167,16 @@ export function investigate(events: readonly Observation[]): Finding {
       nextCheck: error?.custom ? "Look up the custom error in the program for this instruction." : null,
     };
   }
-  const checkStatus = "Look for a confirmed or finalized status for this attempt.";
-  if (finalized && bound && submitted !== undefined) {
-    const evidence = [bound.index, submitted, finalized.index];
+  if (finalized && bound && send) {
+    // Cite the send known at that height. A later response did not establish it.
+    const evidence = [bound.index, finalized.send.index, finalized.index];
     if (historyMiss !== undefined) evidence.push(historyMiss);
     if (finalized.height <= bound.height) {
       const relation = finalized.height === bound.height ? "equaled" : "was below";
       const comparison = `Finalized block height ${finalized.height} ${relation} the last valid height of ${bound.height}.`;
       const lookup = historyMiss !== undefined ? " A subsequent history lookup found no confirmation." : "";
-      return unresolved(`${comparison} Expiry is unproven.${lookup} Execution remains unknown.`, evidence, checkStatus);
+      return unresolved(`${comparison} Expiry is unproven.${lookup} Execution remains unknown.`, evidence,
+        sends[send.result].nextCheck);
     }
     const detail = `Finalized block height ${finalized.height} exceeded ${bound.height}.`;
     return {
@@ -159,16 +190,18 @@ export function investigate(events: readonly Observation[]): Finding {
       evidence,
       nextCheck: historyMiss !== undefined
         ? "Reconcile the app's recorded state before considering a retry. Execution remains unknown."
-        : "Check for a later status observation with transaction history enabled.",
+        : send.result === "accepted" ? "Check for a later status observation with transaction history enabled." : checkSaved,
     };
   }
-  if (timeout !== undefined) {
-    return unresolved("The app stopped waiting. The chain outcome is unresolved.",
-      submitted === undefined ? [timeout] : [submitted, timeout],
-      submitted === undefined ? "Check whether the app submitted this attempt." : checkStatus);
+  const stopped = "The app stopped waiting. The chain outcome is unresolved.";
+  if (send) {
+    const { detail, nextCheck } = sends[send.result];
+    if (timeout === undefined) return unresolved(detail, [send.index], nextCheck);
+    return unresolved(send.result === "accepted" ? stopped : `${detail} The app stopped waiting.`,
+      [send.index, timeout], nextCheck);
   }
-  if (submitted !== undefined) {
-    return unresolved("The RPC returned a signature. Confirmation remains unknown.", [submitted], checkStatus);
+  if (timeout !== undefined) {
+    return unresolved(stopped, [timeout], "Check whether the app submitted this attempt.");
   }
   if (simulation) {
     return unresolved(`${simulation.detail} The app's send decision is missing.`, [simulation.index],

@@ -13,16 +13,23 @@
       "import": "./dist/sdk.js"
     },
     "./schemas/v1/input.json": "./schemas/v1/input.json",
-    "./schemas/v1/output.json": "./schemas/v1/output.json"
+    "./schemas/v1/output.json": "./schemas/v1/output.json",
+    "./schemas/v2/input.json": "./schemas/v2/input.json",
+    "./schemas/v2/output.json": "./schemas/v2/output.json"
   },
   "files": [
     "dist/*.js",
     "dist/*.d.ts",
     "schemas/v1/*.json",
+    "schemas/v2/*.json",
     "examples/attempts.json",
     "examples/report.json",
+    "examples/report.v1.json",
+    "examples/lost-send.json",
+    "examples/lost-send-report.json",
     "examples/incident.json",
     "docs/json-v1.md",
+    "docs/json-v2.md",
     "docs/monitor.md",
     "docs/regression.md",
     "docs/web3.md",

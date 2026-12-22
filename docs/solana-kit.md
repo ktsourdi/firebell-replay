@@ -28,7 +28,7 @@ node integration/kit/export.mts --late-confirmation | node cli.ts
 
 The exporter writes only normalized JSON to stdout. The default run reproduces
 the seven observations in [attempts.json](../examples/attempts.json). The CLI
-produces the [v1 example report](../examples/report.json). The synthetic clock
+produces the [v2 example report](../examples/report.json). The synthetic clock
 advances immediately, with no real wait.
 
 | Attempt | First report | With one more status observation |
@@ -67,7 +67,7 @@ portable skill packages.
 ## Add observations at existing call sites
 
 Create one recorder for each attempt, including retries. Use a short local
-ID such as `swap-1` and keep the mapping to the signature inside your app.
+ID such as `swap-1` or a UUID and keep the mapping to the signature inside your app.
 The recorder measures elapsed milliseconds from creation. These excerpts
 assume your app already has a Kit `rpc` client.
 
@@ -101,6 +101,34 @@ Call `attempt.rpcAccepted()` only after your existing
 call returns a signature. A locally derived signature cannot establish
 RPC acceptance. If the app stops waiting, call `attempt.deadlineReached()`.
 Keep the recorder for subsequent observations of the same signature.
+
+### Record a send that did not return a signature
+
+Save the signature with the app's own record before the first send. It comes
+from the signed transaction, through `getSignatureFromTransaction`. Then
+record what the send actually returned.
+
+```ts
+import { isSolanaError, SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE } from "@solana/kit";
+
+try {
+  await rpc.sendTransaction(wire, { encoding: "base64" }).send();
+  attempt.rpcAccepted();
+} catch (error) {
+  if (isSolanaError(error, SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE)) {
+    attempt.sendRejected();
+  } else {
+    attempt.sendUncertain(); // timeout, abort, transport or gateway error
+  }
+  throw error;
+}
+```
+
+Neither event proves that the transaction failed. A preflight error also
+appears when the transaction was already processed. Look up the saved
+signature before deciding what to show or whether to sign a replacement.
+
+### Look up the outcome
 
 ```ts
 const commitment = "finalized";
