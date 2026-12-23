@@ -37,7 +37,7 @@ function parseIncident(input: unknown): IncidentRow[] {
   return rows;
 }
 
-// Convert attempt-local v1 citations to positions in the original mixed input.
+// Convert attempt-local citations to positions in the original mixed input.
 // The monitor drops superseded polls, so go through each retained row's source.
 function project(report: AttemptReport, sources: readonly number[], indices: number[]): Outcome {
   return {

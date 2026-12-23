@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "attempts": [
+    {
+      "attemptId": "quote",
+      "code": "send_skipped",
+      "title": "Send skipped after simulation error",
+      "detail": "Instruction 2 returned Custom 6001. The app explicitly skipped send.",
+      "evidence": [
+        {
+          "index": 0,
+          "elapsedMs": 120,
+          "event": "simulation_error"
+        },
+        {
+          "index": 1,
+          "elapsedMs": 121,
+          "event": "send_skipped"
+        }
+      ],
+      "nextCheck": "Look up the custom error in the program for this instruction."
+    },
+    {
+      "attemptId": "swap",
+      "code": "window_closed",
+      "title": "Validity window closed",
+      "detail": "Finalized block height 312451 exceeded 312450. No confirmation observed in the subsequent history lookup.",
+      "evidence": [
+        {
+          "index": 2,
+          "elapsedMs": 150,
+          "event": "blockhash_observed"
+        },
+        {
+          "index": 3,
+          "elapsedMs": 350,
+          "event": "rpc_accepted"
+        },
+        {
+          "index": 5,
+          "elapsedMs": 63000,
+          "event": "finalized_height"
+        },
+        {
+          "index": 6,
+          "elapsedMs": 63100,
+          "event": "status_missing"
+        }
+      ],
+      "nextCheck": "Reconcile the app's recorded state before considering a retry. Execution remains unknown."
+    }
+  ]
+}

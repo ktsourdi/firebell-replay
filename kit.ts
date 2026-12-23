@@ -73,6 +73,14 @@ export function rpcRecorder(
     sendSkipped() {
       record({ ...stamp(), event: "send_skipped" });
     },
+    /** The app attempted the send and got no usable answer. It may have been sent. */
+    sendUncertain() {
+      record({ ...stamp(), event: "send_uncertain" });
+    },
+    /** The RPC answered the send with an explicit error. Never pass the error itself. */
+    sendRejected() {
+      record({ ...stamp(), event: "send_rejected" });
+    },
     blockhash(result: BlockhashLimit | Result<BlockhashLimit>) {
       const value = "value" in result ? result.value : result;
       const lastValidBlockHeight = unsigned(value.lastValidBlockHeight);

@@ -98,7 +98,7 @@ function generate(seed: number): AppLog[] {
     const event: Event =
       n < 8 ? { event: "finalized_height", height: height += pick(3) } :
       n < 18 ? { event: "status_missing", historySearched: n < 14 } :
-      n < 20 ? { event: "rpc_accepted" } :
+      n < 20 ? { event: (["rpc_accepted", "send_uncertain", "send_rejected"] as const)[pick(3)] } :
       n < 22 ? { event: "blockhash_observed", lastValidBlockHeight: 6 } :
       n < 23 ? { event: "deadline_reached" } : { event: "confirmed", execution: "success" };
     // Repeated timestamps exercise input order as the tie breaker.

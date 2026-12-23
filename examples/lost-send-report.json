@@ -1,0 +1,62 @@
+{
+  "version": 2,
+  "attempts": [
+    {
+      "attemptId": "6f1c2b9e-4d3a-4c58-9b7e-2a1d0f8e5c34",
+      "code": "confirmed",
+      "title": "Confirmed",
+      "detail": "The chain reported successful execution.",
+      "evidence": [
+        {
+          "index": 2,
+          "elapsedMs": 12800,
+          "event": "confirmed"
+        }
+      ],
+      "nextCheck": null
+    },
+    {
+      "attemptId": "b2d7e0a4-91c6-4f0b-8e35-7c4a6d19f280",
+      "code": "window_closed",
+      "title": "Validity window closed",
+      "detail": "Finalized block height 802131 exceeded 802130. No confirmation observed in the subsequent history lookup.",
+      "evidence": [
+        {
+          "index": 3,
+          "elapsedMs": 120,
+          "event": "blockhash_observed"
+        },
+        {
+          "index": 4,
+          "elapsedMs": 10180,
+          "event": "send_uncertain"
+        },
+        {
+          "index": 5,
+          "elapsedMs": 66000,
+          "event": "finalized_height"
+        },
+        {
+          "index": 6,
+          "elapsedMs": 66200,
+          "event": "status_missing"
+        }
+      ],
+      "nextCheck": "Reconcile the app's recorded state before considering a retry. Execution remains unknown."
+    },
+    {
+      "attemptId": "swap-3",
+      "code": "unknown",
+      "title": "Outcome unknown",
+      "detail": "The RPC rejected this request. The same signed transaction may have been sent another way.",
+      "evidence": [
+        {
+          "index": 7,
+          "elapsedMs": 310,
+          "event": "send_rejected"
+        }
+      ],
+      "nextCheck": "Review the send error in the app. Look up the signature saved before sending, with transaction history enabled. Without a saved signature, keep the attempt open and check the wallet's activity."
+    }
+  ]
+}

@@ -109,23 +109,23 @@ omitted observation or establish whether a resend is safe.
 
 ## Format and limits
 
-- Use a nonempty array in arrival order. All [v1 input rows](./json-v1.md)
+- Use a nonempty array in arrival order. All [v2 input rows](./json-v2.md)
   work. The generator also accepts three strictly shaped monitor inputs.
   `{"kind":"status_lookup_failed","attemptId":"a","elapsedMs":200,"historySearched":true}`
   records a failed request. `{"kind":"status_processed","attemptId":"a"}`
   resets a streak of failed requests without supplying confirmation evidence.
   Since alpha.5, `{"kind":"status_indeterminate","attemptId":"a"}` does
   the same for a status object without a confirmation level. These markers
-  belong to the alpha incident format. The v1 CLI rejects them and
+  belong to the alpha incident format. The replay CLI rejects them and
   `snapshot()` omits them.
   A list of notices also omits quiet observations.
 - `replayIncident(rows)` returns `notices` in delivery order and `outcomes` in
   first-seen attempt order. The `at` and `evidence` indices are zero-based
   positions in the full input, including rows from other attempts. A null
-  outcome code means that attempt had no v1 evidence rows at all. The test
+  outcome code means that attempt had no evidence rows at all. The test
   omits display text so wording changes alone do not break expectations.
 - The CLI accepts up to 1 MiB of UTF-8 JSON. Both APIs allow up to 1024
-  incident rows overall and 128 retained v1 rows per attempt. Superseded
+  incident rows overall and 128 retained rows per attempt. Superseded
   polls count toward the first limit only. The CLI requires a
   simple filename ending in `.test.mjs` in the current folder. Invalid input
   or a filename collision exits with code 2. Run the test only after successful

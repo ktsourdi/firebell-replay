@@ -83,7 +83,7 @@ test("reject malformed or truncated input instead of recording a partial baselin
   assert.equal(replayIncident(Array(128).fill(incident[1])).outcomes[0].code, "unknown");
 });
 
-test("a broken capture sink cannot change app results, v1 records or notices", async () => {
+test("a broken capture sink cannot change app results, records or notices", async () => {
   const notices: string[] = [];
   const monitor = createAttemptMonitor("a", {
     onNotice: n => notices.push(n.kind),

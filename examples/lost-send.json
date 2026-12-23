@@ -1,0 +1,10 @@
+[
+  { "attemptId": "6f1c2b9e-4d3a-4c58-9b7e-2a1d0f8e5c34", "elapsedMs": 140, "event": "blockhash_observed", "lastValidBlockHeight": 802100 },
+  { "attemptId": "6f1c2b9e-4d3a-4c58-9b7e-2a1d0f8e5c34", "elapsedMs": 10250, "event": "send_uncertain" },
+  { "attemptId": "6f1c2b9e-4d3a-4c58-9b7e-2a1d0f8e5c34", "elapsedMs": 12800, "event": "confirmed", "execution": "success" },
+  { "attemptId": "b2d7e0a4-91c6-4f0b-8e35-7c4a6d19f280", "elapsedMs": 120, "event": "blockhash_observed", "lastValidBlockHeight": 802130 },
+  { "attemptId": "b2d7e0a4-91c6-4f0b-8e35-7c4a6d19f280", "elapsedMs": 10180, "event": "send_uncertain" },
+  { "attemptId": "b2d7e0a4-91c6-4f0b-8e35-7c4a6d19f280", "elapsedMs": 66000, "event": "finalized_height", "height": 802131 },
+  { "attemptId": "b2d7e0a4-91c6-4f0b-8e35-7c4a6d19f280", "elapsedMs": 66200, "event": "status_missing", "historySearched": true },
+  { "attemptId": "swap-3", "elapsedMs": 310, "event": "send_rejected" }
+]

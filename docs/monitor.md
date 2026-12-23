@@ -18,7 +18,7 @@ is synthetic. It produces four notices in arrival order.
 | A | `status_lookup_failed` | The next request got no response. A still needs a successful history lookup. |
 
 The example exports two separate streams of information. The callback
-includes lookup failures. The optional [v1 snapshot](./json-v1.md) contains
+includes lookup failures. The optional [snapshot](./json-v2.md) contains
 only validated replay events. Use [`onObservation`](./regression.md#capture-an-incident)
 to keep a replayable input sequence that includes transport failures.
 
@@ -47,6 +47,10 @@ const attempt = createAttemptMonitor("swap-1", {
 attempt.blockhash(latest);    // the recent blockhash response actually used
 attempt.rpcAccepted();        // only after the send RPC returned a signature
 attempt.deadlineReached();    // only when the app stopped waiting
+
+// Instead of rpcAccepted, when the send returned no signature.
+attempt.sendUncertain();      // no usable answer, it may have been sent
+attempt.sendRejected();       // the RPC answered with an explicit error
 
 // Replace the await at an existing single-signature lookup.
 const history = true;
@@ -88,7 +92,7 @@ attempt.statusLookupFailed(true, 5500);
 
 This is an alternative input path to the Kit recorder above. `observe`
 rejects unsupported fields and mismatched IDs with a TypeError. The app must
-attach the correct ID in the first place. A failed lookup has no v1 event
+attach the correct ID in the first place. A failed lookup has no JSON event
 type, so it uses its own method. The above example supplies the history
 flag and the elapsed time without passing the exception or a URL.
 
@@ -122,23 +126,24 @@ you want to capture, or route later notices to a logger.
 
 ## Delivery and limits
 
-- Normal progress is quiet. Diagnosis triggers include `deadline_reached`,
+- Normal progress is quiet, including a lost or rejected send until the app
+  records its deadline. Diagnosis triggers include `deadline_reached`,
   `send_skipped`, `window_closed`, `history_miss` after closure,
   `confirmed`, `executed_with_error` and `conflict`. Repeated polling with
   unchanged advice stays quiet. Delayed evidence can revise a finding.
 - Repeated lookup failures with the same history setting produce a single
   notice until a new lookup result arrives. A status without a confirmation
   level ends the failure streak. It supplies no execution evidence.
-  Failures are separate from v1 evidence. Snapshot indices are local to the
+  Failures are separate from replay evidence. Snapshot indices are local to the
   attempt. Retained rows keep their ingestion order.
 - The monitor replays a bounded list on each accepted row. It is intended for
   short attempts. Consecutive polls are compacted. The monitor keeps the
   highest finalized height and the latest miss for each history setting.
-  Another kind of v1 row or a diagnosis notice settles them, so evidence
+  Another kind of row or a diagnosis notice settles them, so evidence
   indices already delivered stay valid. `onObservation` still receives every poll.
   If older events arrive after compaction, the finding may stay unresolved
   until the next poll. It never becomes more certain than the full history.
-- The default `maxEvents` is 128 retained v1 rows. The next row that needs
+- The default `maxEvents` is 128 retained rows. The next row that needs
   space emits `capacity_reached` once. The monitor then stops collecting and
   `stopped` is true. Treat the snapshot as incomplete. Discard the monitor when the
   app finishes tracking that attempt.
@@ -146,6 +151,6 @@ you want to capture, or route later notices to a logger.
   are not awaited. A throw or rejected delivery increments `deliveryErrors`.
   If recording a watched result fails, `observationErrors` increments and
   the original RPC outcome passes through. There is no queue or redelivery.
-- Existing `createKitAttempt` and v1 CLI consumers need no migration.
+- Reports in notices use the same codes and evidence as the [v2 JSON report](./json-v2.md).
   The live callback types belong to the alpha SDK. They are separate from
   the versioned CLI JSON contract.

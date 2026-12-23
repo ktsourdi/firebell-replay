@@ -72,6 +72,31 @@ Only a finalized height strictly above the recorded limit establishes window
 closure. Both number and bigint inputs must fit the nonnegative safe integer
 range. The monitor ignores out-of-range values.
 
+### Record a send that did not return a signature
+
+Save the signature with the app's own record before the first send, since a
+lost response will not include it. Sign first, send the serialized bytes with
+`sendRawTransaction` and record what came back.
+
+```ts
+try {
+  await connection.sendRawTransaction(wire);
+  attempt.rpcAccepted();
+} catch (error) {
+  // Only a preflight answer carries a list of logs, which may be empty.
+  if (error instanceof SendTransactionError && Array.isArray(error.logs)) attempt.sendRejected();
+  else attempt.sendUncertain();
+  throw error;
+}
+```
+
+Checking the class alone is not enough. In web3.js 3.2.1 a timeout, an abort
+and a connection reset during the send also arrive as `SendTransactionError`.
+Firebell's integration tests cover both pinned versions. Do not use this rule
+around `sendAndConfirmTransaction`, which throws the same class for a
+transaction that executed with an error. Neither event proves failure.
+Look up the saved signature before signing a replacement.
+
 ### Replace the await at a status lookup
 
 ```ts
@@ -95,7 +120,7 @@ Only a successful call returning a literal null status records a miss.
 - A missing confirmation level or a processed status ends a lookup failure
   streak and leaves execution unresolved. The incident capture records
   `status_indeterminate` or `status_processed` respectively. Neither supplies
-  v1 evidence. Only confirmed or finalized statuses with a valid error field
+  replay evidence. Only confirmed or finalized statuses with a valid error field
   establish success or execution error. A `confirmTransaction` receipt is a
   different shape and cannot be passed to `watchStatus`.
 - A deadline, failed lookup or closed validity window never authorizes a retry.
@@ -133,6 +158,6 @@ node --test web3-swap.test.mjs
 
 This separate [incident format](./regression.md) includes a rejected lookup
 before the history miss and late confirmation. Send it to the regression
-generator. The v1 CLI deliberately rejects transport failure rows.
+generator. The replay CLI deliberately rejects transport failure rows.
 Review the generated expectations before committing a test. Keep signatures,
 raw logs, RPC URLs and private data out of your inputs.

@@ -19,8 +19,9 @@ try {
     import { createKitAttempt, inspectAppLogs, replayReport, type ReplayReport, type AppLog, type AttemptReport } from "@ktsourdi/firebell-replay";
     import { createAttemptMonitor, toSpanEvent, type MonitorNotice } from "@ktsourdi/firebell-replay";
     import { replayIncident, generateRegressionTest, type IncidentRow } from "@ktsourdi/firebell-replay";
-    import inputSchema from "@ktsourdi/firebell-replay/schemas/v1/input.json" with { type: "json" };
-    import outputSchema from "@ktsourdi/firebell-replay/schemas/v1/output.json" with { type: "json" };
+    import inputSchema from "@ktsourdi/firebell-replay/schemas/v2/input.json" with { type: "json" };
+    import outputSchema from "@ktsourdi/firebell-replay/schemas/v2/output.json" with { type: "json" };
+    import v1Schema from "@ktsourdi/firebell-replay/schemas/v1/output.json" with { type: "json" };
     const attempt = createKitAttempt("a");
     attempt.rpcAccepted();
     const logs: readonly AppLog[] = attempt.snapshot();
@@ -28,7 +29,11 @@ try {
     if (report.code !== "unknown" || report.evidence[0].index !== 0) throw Error("Unexpected report");
     const result: ReplayReport = replayReport(logs);
     if (inputSchema.type !== "array" || outputSchema.properties.version.const !== result.version ||
-        result.attempts[0].code !== report.code) throw Error("Invalid v1 package");
+        result.attempts[0].code !== report.code) throw Error("Invalid v2 package");
+    if (v1Schema.properties.version.const !== 1) throw Error("Missing v1 schema");
+    const lost = createKitAttempt("6f1c2b9e-4d3a-4c58-9b7e-2a1d0f8e5c34");
+    lost.sendUncertain();
+    if (inspectAppLogs(lost.snapshot())[0].code !== "unknown") throw Error("Lost send response resolved");
     const notices: MonitorNotice[] = [];
     const rows: IncidentRow[] = [];
     const monitor = createAttemptMonitor("demo", { onNotice: n => notices.push(n), onObservation: r => rows.push(r) });

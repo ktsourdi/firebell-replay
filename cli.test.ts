@@ -14,7 +14,7 @@ test("CLI emits a single versioned JSON result identical to the SDK", () => {
   const result = run(sample);
   assert.equal(result.status, 0);
   const output = JSON.parse(result.stdout);
-  assert.deepEqual(output, { version: 1, attempts: inspectAppLogs(JSON.parse(sample)) });
+  assert.deepEqual(output, { version: 2, attempts: inspectAppLogs(JSON.parse(sample)) });
   assert.deepEqual(output.attempts.map((row: { code: string }) => row.code), ["send_skipped", "window_closed"]);
 });
 

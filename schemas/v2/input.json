@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Firebell Replay v2 input",
+  "description": "A nonempty batch of normalized app observations. Use a fresh local ID per attempt.",
+  "type": "array",
+  "minItems": 1,
+  "$defs": {
+    "attemptId": {
+      "description": "A local ID of up to 31 characters, or a hyphenated UUID.",
+      "type": "string",
+      "anyOf": [
+        { "minLength": 1, "maxLength": 31, "not": { "pattern": "[^A-Za-z0-9_-]" } },
+        { "maxLength": 36, "pattern": "^[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}$" }
+      ]
+    },
+    "height": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+  },
+  "items": {
+    "type": "object",
+    "required": ["attemptId", "elapsedMs", "event"],
+    "properties": {
+      "attemptId": { "$ref": "#/$defs/attemptId" },
+      "elapsedMs": { "type": "number", "minimum": 0, "maximum": 1.7976931348623157e308 },
+      "event": { "type": "string" }
+    },
+    "oneOf": [
+      {
+        "additionalProperties": false,
+        "properties": {
+          "attemptId": true, "elapsedMs": true,
+          "event": {
+            "enum": [
+              "simulation_succeeded", "simulation_other_error", "send_skipped", "send_uncertain",
+              "send_rejected", "rpc_accepted", "deadline_reached"
+            ]
+          }
+        }
+      },
+      {
+        "required": ["instructionIndex", "customCode"],
+        "additionalProperties": false,
+        "properties": {
+          "attemptId": true, "elapsedMs": true,
+          "event": { "const": "simulation_error" },
+          "instructionIndex": { "type": "integer", "minimum": 0, "maximum": 255 },
+          "customCode": { "type": "integer", "minimum": 0, "maximum": 4294967295 }
+        }
+      },
+      {
+        "required": ["lastValidBlockHeight"],
+        "additionalProperties": false,
+        "properties": {
+          "attemptId": true, "elapsedMs": true,
+          "event": { "const": "blockhash_observed" },
+          "lastValidBlockHeight": { "$ref": "#/$defs/height" }
+        }
+      },
+      {
+        "required": ["height"],
+        "additionalProperties": false,
+        "properties": {
+          "attemptId": true, "elapsedMs": true,
+          "event": { "const": "finalized_height" },
+          "height": { "$ref": "#/$defs/height" }
+        }
+      },
+      {
+        "required": ["historySearched"],
+        "additionalProperties": false,
+        "properties": {
+          "attemptId": true, "elapsedMs": true,
+          "event": { "const": "status_missing" },
+          "historySearched": { "type": "boolean" }
+        }
+      },
+      {
+        "required": ["execution"],
+        "additionalProperties": false,
+        "properties": {
+          "attemptId": true, "elapsedMs": true,
+          "event": { "const": "confirmed" },
+          "execution": { "enum": ["success", "error"] }
+        }
+      }
+    ]
+  }
+}

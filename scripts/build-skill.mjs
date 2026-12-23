@@ -15,7 +15,7 @@ writeFileSync(join(out, "scripts/package.json"), '{"type":"module","private":tru
 copyFileSync("examples/attempts.json", join(out, "references/attempts.json"));
 copyFileSync("examples/report.json", join(out, "references/report.json"));
 for (const name of ["input", "output"]) {
-  copyFileSync(`schemas/v1/${name}.json`, join(out, `references/${name}.schema.json`));
+  copyFileSync(`schemas/v2/${name}.json`, join(out, `references/${name}.schema.json`));
 }
 copyFileSync("LICENSE", join(out, "LICENSE"));
 console.log(out);

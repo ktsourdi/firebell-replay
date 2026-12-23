@@ -1,6 +1,6 @@
 import { loadRecipe, recipes } from "./cookbook/recipes.ts";
 
-const usage = "node cookbook.ts [timeout|retry|simulation|expiry|rpc|wallet] [--at INDEX]";
+const usage = "node cookbook.ts [timeout|retry|simulation|expiry|rpc|wallet|lost|lost-expired] [--at INDEX]";
 
 function run(args: string[]) {
   if (!args.length || (args.length === 1 && args[0] === "--help")) {
