@@ -1,0 +1,32 @@
+# Changelog
+
+Alpha versions can break compatibility. The package is available from source
+and is not on npm. Git history covers versions before alpha.6.
+
+## 0.1.0-alpha.6
+
+### Breaking
+
+- The SDK and CLI write reports with `version: 2`. Valid v1 input still works
+  and gives the same findings. Follow the [migration steps](./docs/json-v2.md#migrate-from-v1)
+  before upgrading a consumer that reads reports. There is no option for v1
+  output. The [v1 page](./docs/json-v1.md) names the last commit that writes it.
+
+### Added
+
+- `send_uncertain` records a send whose response was lost. `send_rejected`
+  records an explicit RPC error. Neither one proves that the transaction failed.
+- The attempt recorder and monitor have matching `sendUncertain()` and
+  `sendRejected()` methods. The [Kit](./docs/solana-kit.md#record-a-send-that-did-not-return-a-signature)
+  and [web3.js](./docs/web3.md#record-a-send-that-did-not-return-a-signature)
+  guides show which errors belong to each.
+- Attempt IDs can be hyphenated UUIDs.
+- The package includes JSON Schemas for v2 input and output. The v1 schemas
+  are unchanged.
+- The cookbook has two lost-response cases, one that confirms later and one
+  whose window closes.
+
+### Fixed
+
+- Frequent polling no longer fills the monitor's 128-row limit with repeated
+  unsettled results, which stopped it before a late confirmation arrived.

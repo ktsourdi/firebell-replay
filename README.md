@@ -238,10 +238,12 @@ npm run test:schemas
 npm pack
 ```
 
-In another ESM project, run `npm install /path/to/ktsourdi-firebell-replay-0.1.0-alpha.5.tgz`
+In another ESM project, run `npm install /path/to/ktsourdi-firebell-replay-0.1.0-alpha.6.tgz`
 and import from `"@ktsourdi/firebell-replay"`. Local verification runs
 `scripts/check-package.mjs`, which installs the tarball in a fresh
 temporary project and checks both types and runtime behavior.
+
+See the [changelog](./CHANGELOG.md) before upgrading. Reports changed in alpha.6.
 
 ## Read the timelines
 
