@@ -2,7 +2,9 @@
 
 > The SDK and CLI now write [version 2](./json-v2.md). They still accept every
 > valid v1 input. This page and the v1 schemas remain for saved v1 reports.
-> Pin `0.1.0-alpha.5` if a consumer still needs v1 output.
+> If a consumer still needs v1 output, build the package from commit
+> [`49d7cb1`](https://github.com/ktsourdi/firebell-replay/tree/49d7cb1595fb501eb5546e65e2f4a0cefc24be90),
+> the last `0.1.0-alpha.5` source.
 
 The SDK and CLI consume a nonempty array of normalized events and return
 a JSON object with `version: 1` and an `attempts` array. The wire version
