@@ -120,7 +120,8 @@ Only a successful call returning a literal null status records a miss.
 - A missing confirmation level or a processed status ends a lookup failure
   streak and leaves execution unresolved. The incident capture records
   `status_indeterminate` or `status_processed` respectively. Neither supplies
-  replay evidence. Only confirmed or finalized statuses with a valid error field
+  replay evidence. After the window closes, a processed status adds
+  [`processedSeen`](./monitor.md#connect-an-existing-solana-kit-client) to the notice. Only confirmed or finalized statuses with a valid error field
   establish success or execution error. A `confirmTransaction` receipt is a
   different shape and cannot be passed to `watchStatus`.
 - A deadline, failed lookup or closed validity window never authorizes a retry.

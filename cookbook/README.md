@@ -1,6 +1,6 @@
 # Firebell incident cookbook
 
-Eight synthetic Solana incidents show what an app can safely tell a user as
+Nine synthetic Solana incidents show what an app can safely tell a user as
 evidence arrives. Start in the repository root with Node.js 24.2 or newer.
 The CLI runs offline without installing packages, connecting a wallet or
 contacting an RPC endpoint.
@@ -122,6 +122,28 @@ Run `node cookbook.ts lost-expired`. A history search after closure returned
 `null`. Execution stays unresolved in the report. Reconcile the order before
 starting again. Without a saved signature this lookup is impossible. Check the
 wallet's activity instead.
+
+## 9. The send response was lost, and the retry paid again
+
+Run `node cookbook.ts lost-retry --at 1`. In the [fixture](fixtures/lost-retry.json)
+the connection dropped before the send returned an answer. The app knows only
+that its request failed. Showing “Failed, try again” here invites a second payment.
+Look up the signature saved before sending.
+
+Run `node cookbook.ts lost-retry`. The app signed B with a new blockhash, so B
+is a different transaction and the network accepts both. A was found only
+when the app finally checked its signature. Reconcile both effects with the order.
+
+The data is synthetic. The pattern comes from public reports in
+[wallets](https://github.com/gemwalletcom/wallet/issues/1898) and
+[client libraries](https://github.com/anza-xyz/kit/issues/2267).
+Before the app signs again, keep these two rules:
+
+- Sending the **same signed bytes** again is safe. They carry the same signature,
+  so they can execute at most once.
+- Sign a new transaction only after the first one's blockhash has expired and
+  a later history lookup found nothing. If any RPC ever reported the first
+  signature, check through another RPC as well.
 
 ## Keep a regression test
 

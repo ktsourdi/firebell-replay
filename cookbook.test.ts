@@ -7,7 +7,7 @@ import { replayIncident, replayReport, type IncidentRow } from "./sdk.ts";
 import { loadRecipe, recipes } from "./cookbook/recipes.ts";
 
 function fixture(name: "wallet"): Observation[];
-function fixture(name: "timeout" | "retry" | "simulation" | "expiry" | "rpc" | "lost" | "lost-expired"): IncidentRow[];
+function fixture(name: "timeout" | "retry" | "simulation" | "expiry" | "rpc" | "lost" | "lost-expired" | "lost-retry"): IncidentRow[];
 function fixture(name: string) {
   return JSON.parse(readFileSync(new URL(`./cookbook/fixtures/${name}.json`, import.meta.url), "utf8"));
 }
@@ -90,6 +90,25 @@ test("cookbook lost send response stays open until a confirmation or an expiry",
   assert.deepEqual(replayIncident(late.slice(0, 2)).outcomes, [{ attemptId, code: "unknown", evidence: [1] }]);
   assert.deepEqual(replayIncident(late).outcomes, [{ attemptId, code: "confirmed", evidence: [2] }]);
   assert.deepEqual(replayIncident(expired).outcomes, [{ attemptId, code: "window_closed", evidence: [0, 1, 2, 3] }]);
+});
+
+test("cookbook retry after a lost response can execute both payments", () => {
+  const rows = fixture("lost-retry");
+  // A different blockhash means different bytes, so the network cannot deduplicate B.
+  assert.partialDeepStrictEqual(rows[0], { attemptId: "A", lastValidBlockHeight: 802100 });
+  assert.partialDeepStrictEqual(rows[2], { attemptId: "B", lastValidBlockHeight: 802260 });
+  assert.deepEqual(replayIncident(rows.slice(0, 2)).outcomes, [{ attemptId: "A", code: "unknown", evidence: [1] }]);
+  assert.deepEqual(replayIncident(rows.slice(0, 5)).outcomes, [
+    { attemptId: "A", code: "unknown", evidence: [1] },
+    { attemptId: "B", code: "confirmed", evidence: [4] },
+  ]);
+  assert.deepEqual(replayIncident(rows).outcomes, [
+    { attemptId: "A", code: "confirmed", evidence: [5] },
+    { attemptId: "B", code: "confirmed", evidence: [4] },
+  ]);
+  const { frames, focus } = loadRecipe(recipes.find(r => r.id === "lost-retry")!);
+  assert.match(frames[focus].next, /signature the app saved before sending/);
+  assert.match(frames.at(-1)!.finding, /duplicate effect is possible/);
 });
 
 test("the viewer and CLI use only the evidence available at each step", () => {

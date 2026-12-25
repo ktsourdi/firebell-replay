@@ -114,6 +114,7 @@ omitted observation or establish whether a resend is safe.
   `{"kind":"status_lookup_failed","attemptId":"a","elapsedMs":200,"historySearched":true}`
   records a failed request. `{"kind":"status_processed","attemptId":"a"}`
   resets a streak of failed requests without supplying confirmation evidence.
+  Notices after the validity window closes then carry `processedSeen: true`.
   Since alpha.5, `{"kind":"status_indeterminate","attemptId":"a"}` does
   the same for a status object without a confirmation level. These markers
   belong to the alpha incident format. The replay CLI rejects them and

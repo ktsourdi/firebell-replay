@@ -162,6 +162,13 @@ test("span events contain only fixed categories and counts, never IDs or diagnos
   attempt.sendSkipped();
   attempt.statusLookupFailed(true);
   attempt.deadlineReached();
+  const report = { attemptId: "private-id", code: "window_closed", title: "", detail: "", evidence: [], nextCheck: null } as const;
+  assert.deepEqual(toSpanEvent({
+    kind: "diagnosis", trigger: "history_miss", processedSeen: true, report: { ...report, evidence: [] },
+  }).attributes, {
+    "firebell.code": "window_closed", "firebell.trigger": "history_miss", "firebell.evidence_count": 0,
+    "firebell.processed_seen": true,
+  });
   assert.deepEqual(events, [
     { name: "firebell.diagnosis", attributes: {
       "firebell.code": "send_skipped", "firebell.trigger": "send_skipped", "firebell.evidence_count": 2,
@@ -169,4 +176,48 @@ test("span events contain only fixed categories and counts, never IDs or diagnos
     { name: "firebell.status_lookup_failed", attributes: { "firebell.history_searched": true } },
     { name: "firebell.capacity_reached", attributes: { "firebell.max_events": 2 } },
   ]);
+});
+
+test("a signature seen as processed is not lost when a later history lookup misses it", () => {
+  const status = (confirmationStatus: "processed" | "confirmed") => ({ value: [{ confirmationStatus, err: null }] });
+  function session(steps: (attempt: ReturnType<typeof createAttemptMonitor>) => void) {
+    const notices: MonitorNotice[] = [];
+    let time = 0;
+    const attempt = createAttemptMonitor("a", { onNotice: n => notices.push(n), now: () => time++ });
+    attempt.blockhash({ lastValidBlockHeight: 20 });
+    attempt.rpcAccepted();
+    steps(attempt);
+    return notices.map(n => n.kind === "diagnosis" ? [n.trigger, n.processedSeen, n.report.nextCheck] : [n.kind]);
+  }
+  const anotherRpc = "Repeat the history lookup through another RPC before considering a retry. Execution remains unknown.";
+
+  assert.deepEqual(session(a => {
+    a.signatureStatus(status("processed"), true);
+    a.signatureStatus(status("processed"), true);
+    a.blockHeight(21, "finalized");
+    a.signatureStatus({ value: [null] }, true);
+    a.signatureStatus({ value: [null] }, true);
+    a.signatureStatus(status("confirmed"), true);
+  }), [
+    ["window_closed", true, "Check for a later status observation with transaction history enabled."],
+    ["history_miss", true, anotherRpc], ["confirmed", undefined, null],
+  ]);
+
+  // A sighting after the miss revises the advice once.
+  const late = session(a => {
+    a.blockHeight(21, "finalized");
+    a.signatureStatus({ value: [null] }, true);
+    a.signatureStatus(status("processed"), true);
+    a.statusProcessed();
+  });
+  assert.deepEqual(late.map(n => n.slice(0, 2)), [
+    ["window_closed", undefined], ["history_miss", undefined], ["history_miss", true],
+  ]);
+
+  // Before closure it stays quiet, and an indeterminate status is no sighting.
+  assert.deepEqual(session(a => a.statusProcessed()), []);
+  assert.deepEqual(session(a => {
+    a.statusIndeterminate();
+    a.blockHeight(21, "finalized");
+  }).map(n => n[1]), [undefined]);
 });

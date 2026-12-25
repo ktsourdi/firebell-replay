@@ -48,7 +48,7 @@ node cookbook.ts retry
 At row 3, only B has confirmed. Row 4 adds a late confirmation for A.
 Check both effects against the order before fulfilling it again.
 
-The [eight recipes](./cookbook/README.md) cover timeouts, retries, simulation
+The [nine recipes](./cookbook/README.md) cover timeouts, retries, simulation
 errors, blockhash expiry, conflicting RPC results, wallet rejection and
 lost send responses.
 Each has a fixture, an executable test and a next check. Run
