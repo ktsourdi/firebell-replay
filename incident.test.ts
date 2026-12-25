@@ -114,3 +114,21 @@ test("reentering from the capture handler cannot erase an outstanding deadline",
   assert.deepEqual(triggers, ["deadline_reached"]);
   assert.equal(monitor.snapshot().length, 1);
 });
+
+test("a replayed incident and its generated test keep a processed sighting", () => {
+  const rows: IncidentRow[] = [
+    { attemptId: "a", elapsedMs: 1, event: "blockhash_observed", lastValidBlockHeight: 20 },
+    { attemptId: "a", elapsedMs: 2, event: "rpc_accepted" },
+    { kind: "status_processed", attemptId: "a" },
+    { attemptId: "a", elapsedMs: 3, event: "finalized_height", height: 21 },
+    { attemptId: "a", elapsedMs: 4, event: "status_missing", historySearched: true },
+  ];
+  const seen = replayIncident(rows).notices;
+  assert.deepEqual(seen, [
+    { at: 3, attemptId: "a", trigger: "window_closed", code: "window_closed", evidence: [0, 1, 3], processedSeen: true },
+    { at: 4, attemptId: "a", trigger: "history_miss", code: "window_closed", evidence: [0, 1, 3, 4], processedSeen: true },
+  ]);
+  assert.match(generateRegressionTest(rows), /"processedSeen":true/);
+  const unseen = replayIncident(rows.toSpliced(2, 1)).notices;
+  assert.ok(unseen.every(n => !("processedSeen" in n)));
+});

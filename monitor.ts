@@ -6,7 +6,11 @@ import { rpcRecorder } from "./kit.ts";
 type Trigger = Exclude<AttemptReport["code"], "unknown"> | "deadline_reached" | "conflict" | "history_miss";
 
 export type MonitorNotice =
-  | { kind: "diagnosis"; trigger: Trigger; report: AttemptReport }
+  | {
+      kind: "diagnosis"; trigger: Trigger; report: AttemptReport;
+      /** The window closed, but a status lookup reported this signature as processed. */
+      processedSeen?: true;
+    }
   | { kind: "status_lookup_failed"; attemptId: string; elapsedMs: number; historySearched: boolean }
   | { kind: "capacity_reached"; attemptId: string; maxEvents: number };
 
@@ -33,6 +37,19 @@ function triggerFor(report: AttemptReport, conflict: boolean, timedOut: boolean)
     return "history_miss";
   }
   return report.code;
+}
+
+// A processed status is not execution evidence, yet a null answer after it can
+// come from an RPC node that is behind. The report alone would lose that.
+function withSighting(report: AttemptReport): AttemptReport {
+  const missed = report.evidence.some(e => e.event === "status_missing");
+  return {
+    ...report,
+    detail: report.detail + " A status lookup reported this signature as processed.",
+    nextCheck: missed
+      ? "Repeat the history lookup through another RPC before considering a retry. Execution remains unknown."
+      : report.nextCheck,
+  };
 }
 
 // Polling repeats these observations. Each key keeps one row until it is settled.
@@ -72,6 +89,7 @@ export function trackAttempt(attemptId: string, options: MonitorOptions) {
   let accepted = 0;
   let stopped = false;
   let timedOut = false;
+  let processedSeen = false;
   let previous: { trigger: Trigger; advice: string | null } | undefined;
   let failure: { elapsedMs: number; historySearched: boolean } | undefined;
   let deliveryErrors = 0;
@@ -143,7 +161,14 @@ export function trackAttempt(attemptId: string, options: MonitorOptions) {
     if (row.event === "deadline_reached") timedOut = true;
     if ((row.event === "status_missing" || row.event === "confirmed") &&
         failure && row.elapsedMs >= failure.elapsedMs) failure = undefined;
-    const [{ report, conflict }] = inspectFindings(logs);
+    diagnose();
+    return true;
+  }
+
+  function diagnose() {
+    const [{ report: finding, conflict }] = inspectFindings(logs);
+    const sighted = processedSeen && finding.code === "window_closed";
+    const report = sighted ? withSighting(finding) : finding;
     const trigger = triggerFor(report, conflict, timedOut);
     // A delayed send or simulation can change the advice for the same trigger.
     // While waiting, changing heights alone should not generate fresh alerts.
@@ -151,9 +176,8 @@ export function trackAttempt(attemptId: string, options: MonitorOptions) {
     if (trigger && (trigger !== previous?.trigger || advice !== previous.advice)) {
       previous = { trigger, advice };
       polls.clear(); // This report may cite them. Keep their positions.
-      emit({ kind: "diagnosis", trigger, report });
+      emit({ kind: "diagnosis", trigger, report, ...(sighted && { processedSeen: true as const }) });
     }
-    return true;
   }
 
   function statusLookupFailed(historySearched: boolean, elapsedMs = elapsed()) {
@@ -176,6 +200,9 @@ export function trackAttempt(attemptId: string, options: MonitorOptions) {
     if (!canRecord()) return;
     failure = undefined;
     capture({ kind, attemptId });
+    if (kind === "status_indeterminate" || processedSeen) return;
+    processedSeen = true;
+    if (logs.length) diagnose();
   }
 
   function safelyObserve(record: () => void) {
@@ -215,6 +242,7 @@ export function toSpanEvent(notice: MonitorNotice) {
     attributes["firebell.code"] = notice.report.code;
     attributes["firebell.trigger"] = notice.trigger;
     attributes["firebell.evidence_count"] = notice.report.evidence.length;
+    if (notice.processedSeen) attributes["firebell.processed_seen"] = true;
   } else if (notice.kind === "status_lookup_failed") {
     attributes["firebell.history_searched"] = notice.historySearched;
   } else {

@@ -1,0 +1,8 @@
+[
+  { "attemptId": "A", "elapsedMs": 120, "event": "blockhash_observed", "lastValidBlockHeight": 802100 },
+  { "attemptId": "A", "elapsedMs": 900, "event": "send_uncertain" },
+  { "attemptId": "B", "elapsedMs": 110, "event": "blockhash_observed", "lastValidBlockHeight": 802260 },
+  { "attemptId": "B", "elapsedMs": 640, "event": "rpc_accepted" },
+  { "attemptId": "B", "elapsedMs": 2150, "event": "confirmed", "execution": "success" },
+  { "attemptId": "A", "elapsedMs": 84300, "event": "confirmed", "execution": "success" }
+]

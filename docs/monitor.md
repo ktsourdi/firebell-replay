@@ -66,6 +66,21 @@ error handling. For a lookup already handled elsewhere use
 `attempt.statusLookupFailed(history)` on rejection. Use one recording path
 per observation.
 
+If a lookup reported the signature as `processed` and the validity window
+then closed, `window_closed` and `history_miss` notices carry
+`processedSeen: true`. A null answer can come from an RPC node that is behind,
+so repeat the history lookup through another RPC before considering a retry.
+Without the field, no such sighting was recorded. That is no proof that the
+transaction never reached a node.
+
+```ts
+if (notice.kind === "diagnosis" && notice.processedSeen) holdRetry(notice.report.attemptId);
+```
+
+Here `holdRetry` belongs to your app. The sighting supplies no execution
+evidence and leaves the diagnosis code unchanged. `snapshot()` and the
+JSON report omit it. Capture it with [`onObservation`](./regression.md#capture-an-incident).
+
 A successful lookup with a single null entry can supply a `status_missing`
 row. A rejected request contributes no status. A later successful result
 may still resolve execution. No notice grants permission to resend.
@@ -120,7 +135,7 @@ you want to capture, or route later notices to a logger.
 
 | Event name | Attributes |
 | --- | --- |
-| `firebell.diagnosis` | `firebell.code`, `firebell.trigger`, `firebell.evidence_count` |
+| `firebell.diagnosis` | `firebell.code`, `firebell.trigger`, `firebell.evidence_count`, and `firebell.processed_seen` when true |
 | `firebell.status_lookup_failed` | `firebell.history_searched` |
 | `firebell.capacity_reached` | `firebell.max_events` |
 

@@ -3,7 +3,7 @@ import { trackAttempt, type IncidentRow, type MonitorNotice } from "./monitor.ts
 
 type Outcome = { attemptId: string; code: AttemptReport["code"] | null; evidence: number[] };
 type Checkpoint = { at: number } & (
-  | (Outcome & { trigger: Extract<MonitorNotice, { kind: "diagnosis" }>["trigger"] })
+  | (Outcome & { trigger: Extract<MonitorNotice, { kind: "diagnosis" }>["trigger"]; processedSeen?: true })
   | { trigger: "status_lookup_failed"; attemptId: string; historySearched: boolean }
 );
 
@@ -61,7 +61,10 @@ function replayRows(rows: IncidentRow[]) {
     const { monitor, sources } = trackAttempt(attemptId, {
       onNotice(notice) {
         if (notice.kind === "diagnosis") {
-          notices.push({ at, trigger: notice.trigger, ...project(notice.report, sources, indices) });
+          notices.push({
+            at, trigger: notice.trigger, ...project(notice.report, sources, indices),
+            ...(notice.processedSeen && { processedSeen: true as const }),
+          });
         } else if (notice.kind === "status_lookup_failed") {
           notices.push({ at, trigger: notice.kind, attemptId: notice.attemptId, historySearched: notice.historySearched });
         }

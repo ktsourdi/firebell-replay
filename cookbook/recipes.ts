@@ -12,6 +12,7 @@ export const recipes = [
   { id: "wallet", title: "Wallet rejection", question: "Did the user explicitly decline the signature request?", focus: 1 },
   { id: "lost", title: "Lost send response", question: "Did the send fail when the app got no response?", focus: 1 },
   { id: "lost-expired", title: "Lost response, expired", question: "Does an empty history after expiry prove it never ran?", focus: 2 },
+  { id: "lost-retry", title: "Lost response, then retry", question: "Can the app offer Try again after a network error?", focus: 1 },
 ] as const;
 
 export type Recipe = typeof recipes[number];

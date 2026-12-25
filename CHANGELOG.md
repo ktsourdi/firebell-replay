@@ -3,6 +3,22 @@
 Alpha versions can break compatibility. The package is available from source
 and is not on npm. Git history covers versions before alpha.6.
 
+## Unreleased
+
+### Added
+
+- The cookbook has a ninth case, a retry after a lost send response where both
+  payments execute.
+
+### Fixed
+
+- The monitor no longer drops a `processed` status before a later history miss.
+  `window_closed` and `history_miss` notices carry `processedSeen: true`, and
+  the advice after a miss is to check through another RPC before considering
+  a retry. A sighting after closure sends one more notice. The JSON v2 format
+  is unchanged. A saved regression test that contains a `status_processed` row
+  before or after closure can need its expected notices regenerated.
+
 ## 0.1.0-alpha.6
 
 ### Breaking
