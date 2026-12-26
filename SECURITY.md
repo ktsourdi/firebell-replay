@@ -1,6 +1,8 @@
 # Security
 
-Firebell Replay is an offline diagnostic tool. The SDK, CLI, examples and
+Firebell Replay is an offline diagnostic tool, with one exception.
+[`check.ts`](./docs/check.md) sends the signatures you give it to the RPC you choose.
+It refuses input that looks like a secret key. The SDK, CLI, examples and
 agent skill never require you to connect a wallet, sign a message or
 transaction, verify ownership, or share a private key or recovery phrase.
 
