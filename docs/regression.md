@@ -48,7 +48,7 @@ This example bounds storage and writes only on an explicit call to `save`.
 
 ```ts
 import { writeFileSync } from "node:fs";
-import { createAttemptMonitor, generateRegressionTest, type IncidentRow } from "@ktsourdi/firebell-replay";
+import { createAttemptMonitor, generateRegressionTest, type IncidentRow } from "@firebell/replay";
 
 const rows: IncidentRow[] = [];
 let overflow = false;
@@ -73,7 +73,7 @@ Call `save()` after the observations you want to test. Discard the collector
 when the action ends. Avoid recording new events from inside the collector.
 The SDK does not retain a second incident buffer or write files by itself.
 
-For an app with the [local SDK tarball](../README.md#build-a-local-package)
+For an app with the [package](../README.md#build-a-local-package)
 installed, use the bundled command in the app folder.
 
 ```sh

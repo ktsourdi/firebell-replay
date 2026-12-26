@@ -25,7 +25,7 @@ The excerpts assume you already have a `connection`, a signature and the
 In a Firebell source checkout, import from `./sdk.ts`.
 
 ```ts
-import { createAttemptMonitor } from "@ktsourdi/firebell-replay";
+import { createAttemptMonitor } from "@firebell/replay";
 
 const attempt = createAttemptMonitor("swap-1", {
   onNotice(notice) {
