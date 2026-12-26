@@ -3,7 +3,7 @@
 Alpha versions can break compatibility. The package is available from source
 and is not on npm. Git history covers versions before alpha.6.
 
-## Unreleased
+## 0.1.0-alpha.8
 
 ### Added
 
