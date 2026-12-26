@@ -14,10 +14,10 @@ Use Node.js 24.2 or newer. Export the signatures from your database or logs,
 one per line. Blank lines and lines starting with `#` are skipped.
 
 ```sh
-npx -p @ktsourdi/firebell-replay firebell-check --cluster mainnet < failed.txt
+npx -p @firebell/replay firebell-check --cluster mainnet < failed.txt
 ```
 
-In a source checkout, replace `npx -p @ktsourdi/firebell-replay firebell-check`
+In a source checkout, replace `npx -p @firebell/replay firebell-check`
 with `node check.ts`. Both run the same command.
 
 `--cluster` accepts `mainnet`, `devnet` or `testnet` and uses the public Solana
@@ -26,7 +26,7 @@ signatures, set `FIREBELL_RPC_URL` to an RPC with full transaction history.
 The URL can hold an API key, so Firebell never prints it.
 
 ```sh
-FIREBELL_RPC_URL="$MY_RPC_URL" npx -p @ktsourdi/firebell-replay firebell-check < failed.txt
+FIREBELL_RPC_URL="$MY_RPC_URL" npx -p @firebell/replay firebell-check < failed.txt
 ```
 
 With both set, the command stops before sending any signature if the RPC is on

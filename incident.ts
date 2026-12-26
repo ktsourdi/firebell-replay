@@ -111,7 +111,7 @@ export function generateRegressionTest(input: unknown, target: "package" | "chec
     return { ...row, attemptId };
   });
   const { notices, outcomes } = replayRows(rows);
-  const sdk = target === "checkout" ? "./sdk.ts" : "@ktsourdi/firebell-replay";
+  const sdk = target === "checkout" ? "./sdk.ts" : "@firebell/replay";
   return `// Review the observations and expected behavior before committing this test.
 // Each "at" and evidence index refers to a zero-based position in rows.
 import assert from "node:assert/strict";

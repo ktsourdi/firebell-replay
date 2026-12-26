@@ -43,7 +43,7 @@ test("package mode imports the installed SDK and refuses to replace an existing 
   const { file, run } = sandbox(t);
   assert.equal(run([cli, "--package", filename], sample).status, 0);
   const source = readFileSync(file, "utf8");
-  assert.match(source, /@ktsourdi\/firebell-replay/);
+  assert.match(source, /@firebell\/replay/);
   assert.equal(run([cli, filename], sample).status, 2);
   assert.equal(readFileSync(file, "utf8"), source);
 });

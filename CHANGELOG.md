@@ -5,10 +5,15 @@ npm. Git history covers versions before alpha.6.
 
 ## 0.1.0-alpha.9
 
+### Breaking
+
+- The package is now `@firebell/replay`. It was `@ktsourdi/firebell-replay` in the
+  GitHub releases. Update imports and saved regression tests to the new name.
+
 ### Added
 
-- The package is on npm as `@ktsourdi/firebell-replay`. Run `firebell-check` with
-  `npx` or install the SDK by name. The code is the same as in alpha.8.
+- The package is on npm. Run `firebell-check` with `npx` or install the SDK by
+  name. Apart from the name, the code is the same as in alpha.8.
 
 ## 0.1.0-alpha.8
 

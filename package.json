@@ -1,5 +1,5 @@
 {
-  "name": "@ktsourdi/firebell-replay",
+  "name": "@firebell/replay",
   "version": "0.1.0-alpha.9",
   "description": "Find Solana transactions recorded as failed that actually succeeded, and diagnose the ones with an unknown outcome.",
   "keywords": ["solana", "transaction", "confirmation", "timeout", "blockhash", "diagnostics"],

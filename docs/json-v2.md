@@ -16,7 +16,7 @@ Compare the [first input](../examples/attempts.json) with [its report](../exampl
 and the [lost sends](../examples/lost-send.json) with [their report](../examples/lost-send-report.json).
 
 ```ts
-import { replayReport } from "@ktsourdi/firebell-replay";
+import { replayReport } from "@firebell/replay";
 
 const result = replayReport([
   { attemptId: "6f1c2b9e-4d3a-4c58-9b7e-2a1d0f8e5c34", elapsedMs: 10250, event: "send_uncertain" },
@@ -28,8 +28,8 @@ Import the self-contained JSON Schema Draft 2020-12 documents in an ESM
 consumer that uses a validator or a form builder.
 
 ```js
-import input from "@ktsourdi/firebell-replay/schemas/v2/input.json" with { type: "json" };
-import output from "@ktsourdi/firebell-replay/schemas/v2/output.json" with { type: "json" };
+import input from "@firebell/replay/schemas/v2/input.json" with { type: "json" };
+import output from "@firebell/replay/schemas/v2/output.json" with { type: "json" };
 ```
 
 The same files live in [schemas/v2](../schemas/v2/) in the checkout and in

@@ -14,7 +14,7 @@ Use Node.js 24.2+ and the local CLI. Resolve these paths relative to this skill 
 - In the portable skill, use only the bundled `scripts/cli.ts`. If it is
   missing, stop. Never fall back to a host project's CLI.
 - Use `../../../cli.ts` only when operating in a trusted Firebell Replay source
-  checkout. Confirm that the root `package.json` names `@ktsourdi/firebell-replay`
+  checkout. Confirm that the root `package.json` names `@firebell/replay`
   and that this skill is under its `.agents/skills/` directory.
 - If the tool is missing or its origin unclear, explain the limitation.
   Do not fetch a substitute or claim a verified result.

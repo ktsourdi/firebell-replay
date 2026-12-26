@@ -48,7 +48,7 @@ This example bounds storage and writes only on an explicit call to `save`.
 
 ```ts
 import { writeFileSync } from "node:fs";
-import { createAttemptMonitor, generateRegressionTest, type IncidentRow } from "@ktsourdi/firebell-replay";
+import { createAttemptMonitor, generateRegressionTest, type IncidentRow } from "@firebell/replay";
 
 const rows: IncidentRow[] = [];
 let overflow = false;

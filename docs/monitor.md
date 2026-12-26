@@ -25,12 +25,12 @@ to keep a replayable input sequence that includes transport failures.
 ## Connect an existing Solana Kit client
 
 In a checkout import from `./sdk.ts`. After installing the package
-import from `@ktsourdi/firebell-replay`. Create the monitor when the attempt
+import from `@firebell/replay`. Create the monitor when the attempt
 starts. Use a fresh opaque ID for each retry. Keep the signature and its
 mapping to the attempt in your app.
 
 ```ts
-import { createAttemptMonitor } from "@ktsourdi/firebell-replay";
+import { createAttemptMonitor } from "@firebell/replay";
 
 const attempt = createAttemptMonitor("swap-1", {
   onNotice(notice) {
@@ -118,7 +118,7 @@ The optional mapper works with an active
 Use the app's own span for this attempt and end it in the app as usual.
 
 ```ts
-import { createAttemptMonitor, toSpanEvent } from "@ktsourdi/firebell-replay";
+import { createAttemptMonitor, toSpanEvent } from "@firebell/replay";
 
 const attempt = createAttemptMonitor("swap-1", {
   onNotice(notice) {

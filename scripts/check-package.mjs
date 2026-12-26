@@ -16,12 +16,12 @@ try {
   writeFileSync(join(cwd, "package.json"), '{"type":"module","private":true}');
   npm(["install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", "./" + tarball], options);
   writeFileSync(join(cwd, "app.ts"), `
-    import { createKitAttempt, inspectAppLogs, replayReport, type ReplayReport, type AppLog, type AttemptReport } from "@ktsourdi/firebell-replay";
-    import { createAttemptMonitor, toSpanEvent, type MonitorNotice } from "@ktsourdi/firebell-replay";
-    import { replayIncident, generateRegressionTest, type IncidentRow } from "@ktsourdi/firebell-replay";
-    import inputSchema from "@ktsourdi/firebell-replay/schemas/v2/input.json" with { type: "json" };
-    import outputSchema from "@ktsourdi/firebell-replay/schemas/v2/output.json" with { type: "json" };
-    import v1Schema from "@ktsourdi/firebell-replay/schemas/v1/output.json" with { type: "json" };
+    import { createKitAttempt, inspectAppLogs, replayReport, type ReplayReport, type AppLog, type AttemptReport } from "@firebell/replay";
+    import { createAttemptMonitor, toSpanEvent, type MonitorNotice } from "@firebell/replay";
+    import { replayIncident, generateRegressionTest, type IncidentRow } from "@firebell/replay";
+    import inputSchema from "@firebell/replay/schemas/v2/input.json" with { type: "json" };
+    import outputSchema from "@firebell/replay/schemas/v2/output.json" with { type: "json" };
+    import v1Schema from "@firebell/replay/schemas/v1/output.json" with { type: "json" };
     const attempt = createKitAttempt("a");
     attempt.rpcAccepted();
     const logs: readonly AppLog[] = attempt.snapshot();
@@ -42,7 +42,7 @@ try {
     if (notices.length !== 1 || toSpanEvent(notices[0]).attributes["firebell.code"] !== "unknown")
       throw Error("Missing monitor notice");
     if (replayIncident(rows).notices[0].trigger !== "deadline_reached" ||
-        !generateRegressionTest(rows).includes("@ktsourdi/firebell-replay")) throw Error("Regression API missing");
+        !generateRegressionTest(rows).includes("@firebell/replay")) throw Error("Regression API missing");
     const connectionAttempt = createAttemptMonitor("web3", { onNotice() {} });
     connectionAttempt.blockhash({ lastValidBlockHeight: 20 });
     connectionAttempt.rpcAccepted();
@@ -63,7 +63,7 @@ try {
   execFileSync(process.execPath, [resolve("node_modules/typescript/bin/tsc"), "--noEmit",
     "--module", "nodenext", "--target", "es2023", "--strict", "app.ts"], options);
   execFileSync(process.execPath, ["app.ts"], options);
-  const sdk = join(cwd, "node_modules/@ktsourdi/firebell-replay");
+  const sdk = join(cwd, "node_modules/@firebell/replay");
   execFileSync(process.execPath, [join(sdk, "dist/check.js"), "--help"], options);
   const bin = process.platform === "win32" ? [process.execPath, join(sdk, "dist/regression.js")]
     : [join(cwd, "node_modules/.bin/firebell-regression")];

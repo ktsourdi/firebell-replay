@@ -23,7 +23,7 @@ To add a regression check in an application with the SDK installed, use
 the same input array and assert on the stable code.
 
 ```ts
-import { replayReport } from "@ktsourdi/firebell-replay";
+import { replayReport } from "@firebell/replay";
 
 const result = replayReport([
   { attemptId: "a", elapsedMs: 120, event: "rpc_accepted" },
@@ -35,8 +35,8 @@ if (result.attempts[0].code !== "unknown") throw Error("Unexpected outcome");
 Import the schemas in an ESM consumer that uses a validator or a form builder.
 
 ```js
-import input from "@ktsourdi/firebell-replay/schemas/v1/input.json" with { type: "json" };
-import output from "@ktsourdi/firebell-replay/schemas/v1/output.json" with { type: "json" };
+import input from "@firebell/replay/schemas/v1/input.json" with { type: "json" };
+import output from "@firebell/replay/schemas/v1/output.json" with { type: "json" };
 ```
 
 The same files live in [schemas/v1](../schemas/v1/) in the checkout. Use a Draft 2020-12 validator with coercion, defaults and

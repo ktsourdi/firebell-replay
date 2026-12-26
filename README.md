@@ -21,7 +21,7 @@ Some of them may have succeeded. Put their signatures in a file, one per line,
 and compare them with the chain. This works with a backend in any language.
 
 ```sh
-npx -p @ktsourdi/firebell-replay firebell-check --cluster mainnet < failed.txt
+npx -p @firebell/replay firebell-check --cluster mainnet < failed.txt
 ```
 
 This needs Node.js 24.2 or newer. In a checkout, run
@@ -219,7 +219,7 @@ sanitized inputs that you are comfortable sharing with that agent.
 
 The [public entry point](./sdk.ts) accepts normalized app observations. Try
 this in the checkout with Node or import the same functions from a locally
-packed copy of `@ktsourdi/firebell-replay`.
+packed copy of `@firebell/replay`.
 
 ```ts
 import { createKitAttempt, inspectAppLogs } from "./sdk.ts";
@@ -245,7 +245,7 @@ with its own attempt. Firebell cannot verify that mapping or fetch missing data.
 
 ### Build a local package
 
-To use the SDK in an ESM project, run `npm install @ktsourdi/firebell-replay`.
+To use the SDK in an ESM project, run `npm install @firebell/replay`.
 To test a change before it is released, run the following in the checkout.
 It builds an ESM tarball with TypeScript declarations.
 
@@ -256,8 +256,8 @@ npm run test:schemas
 npm pack
 ```
 
-In another ESM project, run `npm install /path/to/ktsourdi-firebell-replay-0.1.0-alpha.9.tgz`
-and import from `"@ktsourdi/firebell-replay"`. Local verification runs
+In another ESM project, run `npm install /path/to/firebell-replay-0.1.0-alpha.9.tgz`
+and import from `"@firebell/replay"`. Local verification runs
 `scripts/check-package.mjs`, which installs the tarball in a fresh
 temporary project and checks both types and runtime behavior.
 
