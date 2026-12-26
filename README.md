@@ -11,8 +11,23 @@ backend observes a deadline or [turn a capture into a regression test](./docs/re
 
 [Incident Cookbook](./cookbook/README.md) · [Replay two swaps](https://firebell.dev/#demo) · [Investigate two incidents](https://firebell.dev/incidents/)
 
-Firebell Replay runs offline. It never requires wallet verification,
+Firebell Replay runs offline, except for [`check.ts`](./docs/check.md), which asks
+an RPC you choose about the signatures you give it. Firebell never requires wallet verification,
 a signature or a recovery phrase. [Report suspicious requests](./SECURITY.md).
+
+## Check transactions you recorded as failed
+
+Some of them may have succeeded. Put their signatures in a file, one per line,
+and compare them with the chain. This works with a backend in any language.
+
+```sh
+node check.ts --cluster mainnet < failed.txt
+```
+
+The command separates confirmed successes, execution errors and signatures the
+RPC could not find. A missing record is never reported as a failure. It uses the
+network and never sends a transaction. [Read the guide](./docs/check.md) before using
+it with your own RPC.
 
 ## Run locally
 

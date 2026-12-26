@@ -3,6 +3,15 @@
 Alpha versions can break compatibility. The package is available from source
 and is not on npm. Git history covers versions before alpha.6.
 
+## Unreleased
+
+### Added
+
+- `check.ts`, installed as `firebell-check`, looks up a list of signatures and
+  separates successes, execution errors, missing records and failed lookups.
+  It is the only command that [uses the network](./docs/check.md). The SDK, replay
+  CLI and agent skill still run offline.
+
 ## 0.1.0-alpha.7
 
 ### Added

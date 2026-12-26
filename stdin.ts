@@ -1,5 +1,5 @@
-/** Both CLIs enforce the byte limit before decoding. Never echo a parser error. */
-export async function readJson(): Promise<unknown> {
+/** Every CLI enforces the byte limit before decoding. Never echo a parser error. */
+export async function readText(): Promise<string> {
   if (process.stdin.isTTY) throw new Error();
   const chunks: Buffer[] = [];
   let size = 0;
@@ -8,5 +8,9 @@ export async function readJson(): Promise<unknown> {
     if (size > 1024 * 1024) throw new RangeError();
     chunks.push(chunk);
   }
-  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)));
+  return new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks));
+}
+
+export async function readJson(): Promise<unknown> {
+  return JSON.parse(await readText());
 }

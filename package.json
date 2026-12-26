@@ -6,7 +6,7 @@
   "license": "MIT",
   "type": "module",
   "repository": "github:ktsourdi/firebell-replay",
-  "bin": { "firebell-regression": "dist/regression.js" },
+  "bin": { "firebell-check": "dist/check.js", "firebell-regression": "dist/regression.js" },
   "exports": {
     ".": {
       "types": "./dist/sdk.d.ts",
@@ -28,6 +28,7 @@
     "examples/lost-send.json",
     "examples/lost-send-report.json",
     "examples/incident.json",
+    "docs/check.md",
     "docs/json-v1.md",
     "docs/json-v2.md",
     "docs/monitor.md",

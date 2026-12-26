@@ -64,6 +64,7 @@ try {
     "--module", "nodenext", "--target", "es2023", "--strict", "app.ts"], options);
   execFileSync(process.execPath, ["app.ts"], options);
   const sdk = join(cwd, "node_modules/@ktsourdi/firebell-replay");
+  execFileSync(process.execPath, [join(sdk, "dist/check.js"), "--help"], options);
   const bin = process.platform === "win32" ? [process.execPath, join(sdk, "dist/regression.js")]
     : [join(cwd, "node_modules/.bin/firebell-regression")];
   execFileSync(bin[0], [...bin.slice(1), "retry.test.mjs"], {

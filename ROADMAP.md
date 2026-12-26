@@ -5,6 +5,8 @@ attempt with fewer manual checks while staying honest about what is unknown?
 
 ## Available today
 
+- [Check signatures recorded as failed](./docs/check.md) against the chain. Find the
+  ones that succeeded without changing the app that sent them.
 - Replay synthetic wallet, simulation, submission, expiry and confirmation scenarios offline.
 - Explore the [Incident Cookbook](./cookbook/README.md) in the terminal or
   an offline browser. Pause at a specific observation, inspect the evidence
