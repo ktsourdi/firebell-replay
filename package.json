@@ -1,11 +1,20 @@
 {
   "name": "@ktsourdi/firebell-replay",
-  "version": "0.1.0-alpha.8",
-  "description": "Replay normalized Solana transaction observations offline.",
-  "private": true,
+  "version": "0.1.0-alpha.9",
+  "description": "Find Solana transactions recorded as failed that actually succeeded, and diagnose the ones with an unknown outcome.",
+  "keywords": ["solana", "transaction", "confirmation", "timeout", "blockhash", "diagnostics"],
+  "homepage": "https://firebell.dev",
+  "bugs": "https://github.com/ktsourdi/firebell-replay/issues",
   "license": "MIT",
   "type": "module",
-  "repository": "github:ktsourdi/firebell-replay",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ktsourdi/firebell-replay.git"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "latest"
+  },
   "bin": { "firebell-check": "dist/check.js", "firebell-regression": "dist/regression.js" },
   "exports": {
     ".": {

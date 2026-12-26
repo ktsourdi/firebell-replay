@@ -24,7 +24,7 @@ to keep a replayable input sequence that includes transport failures.
 
 ## Connect an existing Solana Kit client
 
-In a checkout import from `./sdk.ts`. After installing the local SDK tarball
+In a checkout import from `./sdk.ts`. After installing the package
 import from `@ktsourdi/firebell-replay`. Create the monitor when the attempt
 starts. Use a fresh opaque ID for each retry. Keep the signature and its
 mapping to the attempt in your app.

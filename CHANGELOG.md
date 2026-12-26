@@ -1,7 +1,14 @@
 # Changelog
 
-Alpha versions can break compatibility. The package is available from source
-and is not on npm. Git history covers versions before alpha.6.
+Alpha versions can break compatibility. Versions before alpha.9 are not on
+npm. Git history covers versions before alpha.6.
+
+## 0.1.0-alpha.9
+
+### Added
+
+- The package is on npm as `@ktsourdi/firebell-replay`. Run `firebell-check` with
+  `npx` or install the SDK by name. The code is the same as in alpha.8.
 
 ## 0.1.0-alpha.8
 
