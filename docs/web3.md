@@ -134,7 +134,11 @@ Both use an injected in-memory fetch implementation with synthetic JSON-RPC
 replies. Simulation uses an empty unsigned message. The sample app supplies
 the decision to skip a send, the RPC acceptance event and the deadline.
 There is no signing, transaction submission or live RPC. The clients are
-development dependencies of this test package only.
+development dependencies of this test package only. The test package pins
+`jayson` 5.1.0 via an npm override to keep the legacy client's older
+`stream-json` and `uuid` dependency paths out of the installation. The v1
+tests cover the RPC methods used here. Recheck the override when upgrading
+the legacy client. It has no effect on applications installing Firebell.
 
 Install once from a registry or warm cache, then run offline from the checkout.
 
